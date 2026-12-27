@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아파트 후보 지도</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<meta name="apple-mobile-web-app-title" content="아파트">
+<meta property="og:title" content="아파트 후보 지도">
+<meta property="og:description" content="서울과 수도권 아파트의 실거래가 시세를 한 지도에서 봐요.">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://quatris.github.io/seoul-apartment-map/ko/">
+<meta property="og:image" content="https://quatris.github.io/seoul-apartment-map/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="서울과 수도권 아파트의 실거래가 시세를 한 지도에서 봐요.">
+<link rel="stylesheet" href="../lib/leaflet.css?v=a7837102">
+<link rel="stylesheet" href="../app.css?v=9cc02a0d">
+<script>window.LANG="ko";window.ROOT="../"</script>
+</head>
+<body>
+<div id="app">
+  <aside id="side" aria-label="Homes">
+    <header id="bar">
+      <div id="solo" hidden></div>
+      <div class="hd1">
+        <div class="seg" role="tablist" aria-label="View">
+          <button role="tab" data-tab="map" id="t-map">Map</button><button role="tab" data-tab="list" id="t-list">List</button><button role="tab" data-tab="plan" id="t-plan">Plan</button><button role="tab" data-tab="news" id="t-news">Updates</button>
+        </div>
+        <button id="lang" lang="ko">한국어</button>
+      </div>
+      <div class="chips" role="group" aria-label="Show homes by price"></div>
+      <button id="flt" aria-label="Clear the filters" hidden></button>
+    </header>
+    <div id="panel" tabindex="-1"></div>
+  </aside>
+  <main id="stage">
+    <div id="map" aria-label="Map of Seoul and the area around it. The List view shows the same homes."></div>
+    <div id="ctl">
+      <div class="lft">
+        <label class="lab">Tags show <select id="mode"></select></label>
+        <div class="areas" role="group" aria-label="Area"><button data-area="seoul">Seoul</button><button data-area="wide">Outer area</button></div>
+      </div>
+      <div class="zoom"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button></div>
+    </div>
+    <div id="hi" role="note" hidden></div>
+  </main>
+  <section id="card" aria-label="Selected home" hidden></section>
+  <section id="sheet" aria-label="Home details" tabindex="-1" hidden></section>
+  <section id="cmp" aria-label="Compare homes" tabindex="-1" hidden></section>
+  <div id="tray" hidden></div>
+  <section id="lb" aria-label="Picture" tabindex="-1" hidden></section>
+  <div id="toast" aria-hidden="true" hidden></div>
+  <div id="boot"><b>지도를 불러오는 중</b><span>계속 이 화면이면 새로고침해 주세요.</span></div>
+</div>
+<div id="say" role="status" aria-live="polite"></div>
+<script src="../lib/leaflet.js?v=db49d009"></script>
+<script src="../base.js?v=df95c5de"></script>
+<script src="../calc.js?v=f7f9ff74"></script>
+<script src="../data/homes.js?v=d7fe6787"></script>
+<script src="../data/ko.js?v=ab2c66f7"></script>
+<script src="../data/facts.js?v=99f14725"></script>
+<script src="../data/types.js?v=bb268c20"></script>
+<script src="../data/prices.js?v=2270582e"></script>
+<script src="../data/list.js?v=706611d5"></script>
+<script src="../data/news.js?v=0be58758"></script>
+<script src="../data/photos.js?v=92fbe44a"></script>
+<script src="../app.js?v=5354386a"></script>
+<script type="late" src="../map.js?v=bb01fa8a"></script>
+<script type="late" src="../view3d.js?v=e47b93c4"></script>
+<script type="late" src="../towers.js?v=12544f97"></script>
+<script type="late" src="../near.js?v=a6c97e12"></script>
+<script type="late" src="../data/more.js?v=8a447666"></script>
+</body>
+</html>

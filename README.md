@@ -1,6 +1,6 @@
 # Seoul apartment map
 
-Apartment complexes in and around Seoul with their registered sale prices, on one map. Open it at https://quatris.github.io/seoul-apartment-map/
+Apartment complexes in and around Seoul with their registered sale prices, on one map, in English and Korean. Open it at https://quatris.github.io/seoul-apartment-map/, or in Korean at https://quatris.github.io/seoul-apartment-map/ko/
 
 Plain HTML, CSS and JavaScript. Nothing to build: any web host can serve these files as they are.
 

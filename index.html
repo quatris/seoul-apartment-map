@@ -9,21 +9,25 @@
 <meta name="apple-mobile-web-app-title" content="Apartments">
 <meta property="og:title" content="Apartment prospects map">
 <meta property="og:description" content="Apartment complexes in and around Seoul, with real sale prices, on one map.">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://quatris.github.io/seoul-apartment-map/">
 <meta property="og:image" content="https://quatris.github.io/seoul-apartment-map/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="90 apartment complexes in and around Seoul, with real sale prices, on one map.">
+<meta name="description" content="Apartment complexes in and around Seoul, with real sale prices, on one map.">
 <link rel="stylesheet" href="lib/leaflet.css?v=a7837102">
-<link rel="stylesheet" href="app.css?v=12cf7ed8">
+<link rel="stylesheet" href="app.css?v=9cc02a0d">
 </head>
 <body>
 <div id="app">
   <aside id="side" aria-label="Homes">
     <header id="bar">
       <div id="solo" hidden></div>
-      <div class="seg" role="tablist" aria-label="View">
-        <button role="tab" data-tab="map" id="t-map">Map</button><button role="tab" data-tab="list" id="t-list">List</button><button role="tab" data-tab="plan" id="t-plan">Plan</button><button role="tab" data-tab="news" id="t-news">Updates</button>
+      <div class="hd1">
+        <div class="seg" role="tablist" aria-label="View">
+          <button role="tab" data-tab="map" id="t-map">Map</button><button role="tab" data-tab="list" id="t-list">List</button><button role="tab" data-tab="plan" id="t-plan">Plan</button><button role="tab" data-tab="news" id="t-news">Updates</button>
+        </div>
+        <button id="lang" lang="ko">한국어</button>
       </div>
       <div class="chips" role="group" aria-label="Show homes by price"></div>
       <button id="flt" aria-label="Clear the filters" hidden></button>
@@ -45,21 +49,27 @@
   <section id="sheet" aria-label="Home details" tabindex="-1" hidden></section>
   <section id="cmp" aria-label="Compare homes" tabindex="-1" hidden></section>
   <div id="tray" hidden></div>
+  <section id="lb" aria-label="Picture" tabindex="-1" hidden></section>
   <div id="toast" aria-hidden="true" hidden></div>
   <div id="boot"><b>Loading the map</b><span>If it stays like this, reload the page.</span></div>
 </div>
 <div id="say" role="status" aria-live="polite"></div>
 <script src="lib/leaflet.js?v=db49d009"></script>
-<script src="base.js?v=0b5be9dc"></script>
-<script src="homes.js?v=958633a5"></script>
-<script src="calc.js?v=0a824b07"></script>
-<script src="data/facts.js?v=3f5637fb"></script>
-<script src="data/prices.js?v=ea2258d1"></script>
-<script src="data/news.js?v=93ec6d00"></script>
-<script src="app.js?v=a2eadf12"></script>
+<script src="base.js?v=df95c5de"></script>
+<script src="calc.js?v=f7f9ff74"></script>
+<script src="data/homes.js?v=d7fe6787"></script>
+<script src="data/ko.js?v=ab2c66f7"></script>
+<script src="data/facts.js?v=99f14725"></script>
+<script src="data/types.js?v=bb268c20"></script>
+<script src="data/prices.js?v=2270582e"></script>
+<script src="data/list.js?v=706611d5"></script>
+<script src="data/news.js?v=0be58758"></script>
+<script src="data/photos.js?v=92fbe44a"></script>
+<script src="app.js?v=5354386a"></script>
 <script type="late" src="map.js?v=bb01fa8a"></script>
-<script type="late" src="view3d.js?v=8b3906f0"></script>
+<script type="late" src="view3d.js?v=e47b93c4"></script>
 <script type="late" src="towers.js?v=12544f97"></script>
 <script type="late" src="near.js?v=a6c97e12"></script>
+<script type="late" src="data/more.js?v=8a447666"></script>
 </body>
 </html>

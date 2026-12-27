@@ -11,8 +11,9 @@ function ring(s){const n=[];let v=0,sh=0;for(let i=0;i<s.length;i++){const d=AB[
  let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1]}if(a<0)p.reverse();return[p,Math.abs(a)/2]}
 function body(f,s,n,own){const[p,a]=ring(s);let x=0,y=0,k=0;for(const q of p){x+=q[0];y+=q[1]}x/=p.length;y/=p.length;for(const q of p)k=Math.max(k,Math.hypot(q[0]-x,q[1]-y));
  const W=p.map((q,i)=>{const r=p[(i+1)%p.length],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy)||1e-6;return{a:q,b:r,l,nx:dy/l,ny:-dx/l}});return{p,W,x,y,r:k,f,n:n||'',own,h:f*FH+1,a}}
-const cache={};
-function model(id){if(cache[id])return cache[id];const t=(g.TOWERS||{})[id];if(!t)return null;const B=[];for(let i=0;i<t.m.length;i+=3)B.push(body(t.m[i],t.m[i+1],t.m[i+2],1));for(let i=0;i<t.c.length;i+=2)B.push(body(t.c[i],t.c[i+1],'',0));
+/* homes that joined the list later keep their shapes in data/more.js */
+const shape=id=>(g.TOWERS||{})[id]||g.MORE&&g.MORE[id]&&g.MORE[id].tw,cache={};
+function model(id){if(cache[id])return cache[id];const t=shape(id);if(!t)return null;const B=[];for(let i=0;i<t.m.length;i+=3)B.push(body(t.m[i],t.m[i+1],t.m[i+2],1));for(let i=0;i<t.c.length;i+=2)B.push(body(t.c[i],t.c[i+1],'',0));
  const own=B.filter(b=>b.own);let r=60;for(const b of own)r=Math.max(r,Math.hypot(b.x,b.y)+b.r);return cache[id]={B,own,o:t.o,r,top:Math.max(...own.map(b=>b.h)),H:Math.max(...B.map(b=>b.h))}}
 /* how far a ray from (x,y) towards the sun runs before it meets a building; -1 for never */
 function hit(b,x,y,dx,dy){const cx=b.x-x,cy=b.y-y,t=cx*dx+cy*dy;if(t<-b.r||Math.abs(cx*dy-cy*dx)>b.r)return-1;let best=-1;
@@ -20,8 +21,8 @@ function hit(b,x,y,dx,dy){const cx=b.x-x,cy=b.y-y,t=cx*dx+cy*dy;if(t<-b.r||Math.
 /* the height up to which other buildings shade a point on a wall */
 function shade(M,x,y,s){let z=0;for(const b of M.B){const d=hit(b,x,y,s.x,s.y);if(d>=0){const k=b.h-d*s.t;if(k>z)z=k}}return z}
 const SUNS=Array.from({length:33},(_,k)=>sun('dec',8+k/4));
-/* hours of direct sun on the shortest day, 8 to 4, on walls that face within 60 degrees of south: third floor, halfway up, near the top */
-function hours(M,b){const S=[0,0,0];let W=0;if(b.f<5)return null;const z=[FH*2+1.2,Math.max(FH*2+1.2,b.f*FH/2),Math.max(FH*2+1.2,(b.f-1)*FH)];
+/* hours of direct sun on the shortest day, 8 to 4, on walls that face within 60 degrees of south: fifth floor, halfway up, near the top */
+function hours(M,b){const S=[0,0,0];let W=0;if(b.f<5)return null;const z=[FH*4+1.2,Math.max(FH*4+1.2,b.f*FH/2),Math.max(FH*4+1.2,(b.f-1)*FH)];
  for(const w of b.W){if(w.l<5||w.ny<.5)continue;const m=Math.max(1,Math.floor(w.l/12));for(let q=0;q<m;q++){const t=(q+.5)/m,x=w.a[0]+(w.b[0]-w.a[0])*t+w.nx*.57,y=w.a[1]+(w.b[1]-w.a[1])*t+w.ny*.57,k=w.l/m;W+=k;for(const s of SUNS){if(s.alt<3*R||w.nx*s.x+w.ny*s.y<=.05)continue;const c=shade(M,x,y,s);for(let i=0;i<3;i++)if(z[i]>=c)S[i]+=.25*k}}}
  return W?S.map(v=>v/W):null}
 /* the same for a whole complex, weighted by wall length */
@@ -73,4 +74,4 @@ function View(cv,id,o){const M=model(id);if(!M)return null;let th=o.th??-.42,day
  size();draw();
  return{M,draw,set(d){if(d.day){day=d.day;const D=DAYS[day];h=Math.min(D.b,Math.max(D.a,h))}if(d.h!=null)h=d.h;if(d.th!=null)th=d.th;if('pick'in d){pick=d.pick;tell()}sunUp();ask()},get h(){return h},get day(){return day},at,resize(){gr=null;size();draw()},redraw(){gr=null;ask()},
   play(cb){clearInterval(play);play=0;if(!cb)return;const D=DAYS[day];if(h>=D.b-.2)h=D.a;play=setInterval(()=>{if(dead||!cv.isConnected){clearInterval(play);return}h=Math.min(D.b,h+.1);sunUp();ask();cb(h,h>=D.b);if(h>=D.b){clearInterval(play);play=0}},66)},playing:()=>!!play,end(){dead=true;clearInterval(play)}}}
-g.T3D={View,model,hours,total,sun,DAYS,has:id=>!!(g.TOWERS||{})[id]}})(window);
+g.T3D={View,model,hours,total,sun,DAYS,has:id=>!!shape(id)}})(window);

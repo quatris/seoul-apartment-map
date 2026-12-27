@@ -1,17 +1,23 @@
-/* Sums used by the page and by the update tool. No figures live here: they are all in data/. */
+/* Sums used by the page and by the update tool. No figures live here: they are all in data/. Every sentence comes as [English, Korean]. */
 (g=>{'use strict';
 const med=a=>{if(!a.length)return null;a=[...a].sort((x,y)=>x-y);const n=a.length,m=n%2?a[n>>1]:(a[n/2-1]+a[n/2])/2;return Math.round(m*100)/100};
 const day=d=>Date.parse(d+'T00:00:00Z')/864e5;
 const won=v=>'₩'+(+v.toFixed(2))+'억',pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+'%';
+const wonK=v=>{const w=Math.round(v*1e4),e=Math.floor(w/1e4),m=w%1e4;return(e?e+'억':'')+(e&&m?' ':'')+(m?m.toLocaleString('en')+'만':'')||'0원'};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const nice=(d,y)=>{const[a,b,c]=d.split('-');return(c?+c+' ':'')+MON[b-1]+(y?' '+a:'')};
-/* a sale is [date, floor, price, mark]; mark "x" means it was cancelled */
-function price(r){const s=r.s.filter(x=>x[3]!=='x').sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0);if(!s.length)return null;
+const nice=(d,y)=>{const[a,b,c]=d.split('-');return(c?+c+' ':'')+MON[b-1]+(y?' '+a:'')},niceK=(d,y)=>{const[a,b,c]=d.split('-');return(y?a+'년 ':'')+ +b+'월'+(c?' '+ +c+'일':'')};
+/* the owner's rules for the list: the same pyeong or more, nothing under the 5th floor, taller buildings first, apartment complexes only */
+const RULE={sup:99,m:75,floor:5,tall:20};/* 30 pyeong is 99.17㎡ of supply area, and KB cuts the decimals off, so a type it calls 99 can pass; the inside area is at least 75㎡ */
+const pyeong=s=>Math.round(s/3.3058);
+const byDay=(a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0;
+/* a sale is [date, floor, price, mark]; mark "x" means it was cancelled. Only sales on the 5th floor or higher count, unless a home has none */
+function price(r){const s0=r.s.filter(x=>x[3]!=='x').sort(byDay);if(!s0.length)return null;
+ const up=s0.filter(x=>x[1]==null||x[1]>=RULE.floor),only=!up.length,s=only?s0:up,low=new Set(only?[]:s0.filter(x=>x[1]!=null&&x[1]<RULE.floor));
  const t0=day(s[0][0]);let w=s.filter(x=>t0-day(x[0])<=180);if(w.length<3)w=s.filter(x=>t0-day(x[0])<=400).slice(0,5);
  const m=med(w.map(x=>x[2])),far=x=>x[2]<m*.86||x[2]>m*1.2,ok=w.filter(x=>!far(x)),five=ok.filter((x,i)=>i<5||x[0]===ok[4][0]);/* all sales of the fifth one's day count, so their order can't matter */let p=med(five.map(x=>x[2]));const lo=Math.min(...ok.map(x=>x[2])),hi=Math.max(...ok.map(x=>x[2]));
  const odd=new Set(w.filter(far)),now=day(r.asof),last=ok[0]||s[0],few=ok.filter(x=>now-day(x[0])<=180).length<3,old=now-day(last[0])>120;
  const A=ok.filter(x=>now-day(x[0])<=90),B=s.filter(x=>!odd.has(x)&&now-day(x[0])>90&&now-day(x[0])<=270);const q=A.length>2&&B.length>2?Math.round((med(A.map(x=>x[2]))/med(B.map(x=>x[2]))-1)*1000)/10:null;
- if(r.fix)p=r.fix.p;return{p,lo,hi,n:five.length,odd:r.fix?new Set():odd,last:s[0],few:few||!!r.fix,old,q:r.fix?null:q}}
+ if(r.fix)p=r.fix.p;return{p,lo,hi,n:five.length,odd:r.fix?new Set():odd,low:r.fix?new Set():low,only,last:s0[0],few:few||!!r.fix,old,q:r.fix?null:q}}
 const band=p=>p<=16?'in':p<=19?'st':'up',cap=p=>Math.min(loan.find(x=>p<=x[0])[1],Math.round(p*ltv*100)/100);
 /* [up to this price, most a bank can lend] */
 let loan=[[15,6],[25,4],[1e9,2]],ltv=.4,cost={tax:[3.3,3.5],fee:[[9,.4],[12,.5],[15,.6],[1e9,.7]]};
@@ -20,33 +26,48 @@ const r2=v=>Math.round(v*100)/100,fee=p=>p*cost.fee.find(x=>p<x[0])[1]/100;
 function move(h,p,yp){const tax=r2(p*cost.tax[h.m>85?1:0]/100),ag=r2(fee(p)+fee(yp)),need=r2(p-yp+tax+ag),c=cap(p);return{tax,rate:cost.tax[h.m>85?1:0],ag,need,cap:c,cash:r2(Math.max(0,need-c))}}
 const rules=r=>{if(!r)return;if(r.loan&&r.loan.length)loan=r.loan;if(r.ltv)ltv=r.ltv;if(r.cost)cost=r.cost};
 function gaps(r,p,Y,yp){const a=[],y1=Object.fromEntries(r.y),y2=Object.fromEntries(Y.y);for(const y in y2)if(y1[y])a.push([y,+(y1[y]-y2[y]).toFixed(2)]);return{y:a,now:+(p-yp).toFixed(2)}}
-function all(H,D,FX){const Y=D.yours.p!=null?{p:D.yours.p}:price(D.yours),out={},g1=[];
+const hub=[['Gangnam',0,'강남'],['City Hall',1,'시청'],['Yeouido',2,'여의도']],hubs=h=>h.tr?hub.filter(x=>h.tr[x[1]]).map(([n,i,k])=>[n,h.tr[i][0],k]).sort((a,b)=>a[1]-b[1])[0]:null;
+/* The location test. Two or more strikes make a location weak:
+   walk  the nearest open station is 15 minutes or more on foot, or there is none
+   far   the nearest of Gangnam, City Hall and Yeouido is 45 minutes or more by train, or there is no train
+   slow  growth since 2021 is 10 points or more behind the middle Seoul home on the list
+   low   the tallest building has fewer than 20 floors. It counts only beside one of the others, so height alone never removes a home */
+const strikes=(h,o,mid)=>{const a=[],n=hubs(h);if(o.walk==null||o.walk>=15)a.push('walk');if(!n||n[1]>=45)a.push('far');if(o.g!=null&&o.g<=mid-10)a.push('slow');if(a.length&&o.f.fl&&o.f.fl[1]<RULE.tall)a.push('low');return a};
+/* best match: close to a station, quick to the big office areas, up more than the rest, and in tall buildings */
+function score(h,o,mid){const n=hubs(h),t=n?n[1]:999,w=o.walk==null?999:o.walk,d=o.g==null?null:o.g-mid,f=o.f.fl?o.f.fl[1]:0;
+ return(w<=5?3:w<=8?2:w<=12?1:0)+(t<=25?3:t<=35?2:t<45?1:0)+(d==null?1:d>=8?3:d>=0?2:d>=-10?1:0)+(f>=30?2:f>=RULE.tall?1:0)-(o.weak?3:0)-(o.few||o.old?1:0)}
+function all(H,D,FX,L){const Y=D.yours.p!=null?{p:D.yours.p}:price(D.yours),out={},g1=[],plans=L&&L.plans||{};
  for(const h of H){const r=D.homes[h.id],t=price(r),yr=Object.fromEntries(r.y),f=FX[h.id]||{},o={...t,r,f};o.band=band(o.p);o.cap=cap(o.p);o.mv=move(h,o.p,Y.p);
   o.g=yr[2021]?Math.round((o.p/yr[2021]-1)*100):null;o.g2=yr[2024]?Math.round((o.p/yr[2024]-1)*100):null;o.gap=gaps(r,o.p,D.yours,Y.p);
   o.walk=h.st.length?h.st[0][3]:null;const k=r.kb&&r.kb.length?r.kb[r.kb.length-1]:null;/* [date, estimate, lease deposit, asking average, for sale, for lease, for rent] */
-  o.k=k;o.kok=!!k&&(k[1]==null||Math.abs(k[1]/o.p-1)<=.12)&&(k[3]==null||(k[3]/o.p>.85&&k[3]/o.p<1.25));if(!h.o&&o.g!=null)g1.push(o.g);out[h.id]=o}
+  o.k=k;o.kok=!!k&&(k[1]==null||Math.abs(k[1]/o.p-1)<=.12)&&(k[3]==null||(k[3]/o.p>.85&&k[3]/o.p<1.25));o.plan=plans[h.id]||null;if(!h.o&&o.g!=null)g1.push(o.g);out[h.id]=o}
  const mid=med(g1);
- for(const h of H){const o=out[h.id];o.star=o.band==='in'&&h.m>=75&&o.walk!=null&&o.walk<=7&&o.g!=null&&o.g>=25&&!o.few&&!o.old;[o.good,o.bad]=points(h,o,mid)}
+ for(const h of H){const o=out[h.id];o.why=strikes(h,o,mid);o.weak=o.why.length>1;o.score=score(h,o,mid);o.star=o.band==='in'&&h.m>=RULE.m&&o.walk!=null&&o.walk<=7&&o.g!=null&&o.g>=25&&!o.few&&!o.old&&!o.weak;[o.good,o.bad]=points(h,o,mid)}
  return{of:out,mid,yours:Y}}
-const hub=[['Gangnam',0],['City Hall',1],['Yeouido',2]];
-function points(h,o,mid){const G=[...(h.gx||[])],B=[...(h.bx||[])],p=o.p,f=o.f,w=o.walk,st=h.st[0],near=(h.tr?hub.map(([n,i])=>[n,h.tr[i]?h.tr[i][0]:999]):[['',999]]).sort((a,b)=>a[1]-b[1])[0],far=hub.map(([n,i])=>[n,h.km[i]]).sort((a,b)=>a[1]-b[1])[0],t=h.y+30;
- if(o.g!=null&&o.g>=mid+3)G.push(`Prices are up ${o.g}% since 2021, against ${Math.round(mid)}% for the middle Seoul home here.`);
- if(near[1]<=25)G.push(`About ${near[1]} minutes to ${near[0]} by train, door to gate.`);
- if(w!=null&&w<=5)G.push(`${w<=2?'Right beside':'A short walk from'} ${st[0]} Station${st[1].length===2?', where two lines meet':st[1].length>2?', where several lines meet':''}.`);
- if(h.y>=2015)G.push(h.y>=2025?`Brand new: people started moving in during ${h.y}.`:`Fairly new: it was built in ${h.y}.`);
- if(f.park>=1.4)G.push(`Plenty of parking, with ${f.park} spaces per home.`);
- if((h.h||0)>=2400&&G.length<3)G.push(`A big complex of ${h.h.toLocaleString('en')} homes, so sales are frequent and prices are easy to compare.`);
- if(h.sun&&h.sun[0]>=3.3)G.push('Winter sun reaches the lower floors well.');
- if(!G.length)G.push(near[1]<=40?`About ${near[1]} minutes to ${near[0]} by train, door to gate.`:`Built in ${h.y}, with ${(h.h||0).toLocaleString('en')} homes.`);
- if(o.old)B.push('No sale of this size for more than four months, so the price may be out of date.');
- if(p>16)B.push(`It sells for about ${won(p-15)} more than ₩15억.`);else if(p>loan[0][0])B.push(`Just over ₩${loan[0][0]}억, where the loan cap drops from ₩${loan[0][1]}억 to ₩${loan[1][1]}억.`);
- if(f.park&&f.park<1)B.push(`Parking is tight, with ${f.park} spaces per home.`);
- if(t<=2026)B.push(`Built in ${h.y}, so it’s old, and much of its value rides on rebuilding or remodeling.`);else if(t<=2029)B.push(`It turns 30 in ${t}, before you’d buy it.`);else if(t<=2034)B.push(`It turns 30 in ${t}, around when you’d buy or sell it.`);
- if(w!=null&&w>=12)B.push(`${st[0]}, the nearest station, is about ${w} minutes on foot.`);
- if(o.g!=null&&o.g<=16)B.push(o.g<=0?'Prices haven’t risen since 2021.':`Slow growth: only ${o.g}% since 2021.`);
- if(h.up)B.push(`The walk home climbs about ${h.up} m from the station.`);
- if(h.tr&&near[1]>=45)B.push(`Even the nearest big office area, ${near[0]}, is about ${near[1]} minutes away by train.`);
- if(h.sun&&h.sun[0]<1.7)B.push('Lower floors get little sun in winter.');
- if(!B.length)B.push(!h.tr?`${far[1]} km from the nearest big office area, ${far[0]}.`:'Nothing stands out against it in these figures.');
- return[G.slice(0,5),B.slice(0,5)]}
-g.CALC={rules,move,med,day,won,pct,nice,price,band,cap,all,MON}})(typeof window==='undefined'?globalThis:window);
+const stK=n=>((g.KO&&g.KO.st&&g.KO.st[n])||n)+'역',comma=v=>v.toLocaleString('en');
+function points(h,o,mid){const G=(h.gx||[]).map((t,i)=>[t,(h.ko&&h.ko.gx||[])[i]||t]),B=(h.bx||[]).map((t,i)=>[t,(h.ko&&h.ko.bx||[])[i]||t]),p=o.p,f=o.f,w=o.walk,st=h.st[0],near=hubs(h),far=hub.map(([n,i,k])=>[n,h.km[i],k]).sort((a,b)=>a[1]-b[1])[0],t=h.y+30,top=f.fl?f.fl[1]:null,by=near&&[`About ${near[1]} minutes to ${near[0]} by train, door to gate.`,`집에서 ${near[2]}역 개찰구까지 전철로 약 ${near[1]}분이에요.`];
+ if(o.g!=null&&o.g>=mid+3)G.push([`Prices are up ${o.g}% since 2021, against ${Math.round(mid)}% for the middle Seoul home here.`,`2021년보다 ${o.g}% 올랐어요. 이 목록의 서울 아파트 중간값은 ${Math.round(mid)}%예요.`]);
+ if(near&&near[1]<=25)G.push(by);
+ if(w!=null&&w<=5)G.push([`${w<=2?'Right beside':'A short walk from'} ${st[0]} Station${st[1].length===2?', where two lines meet':st[1].length>2?', where several lines meet':''}.`,`${stK(st[0])}${st[1].length>1?'(환승역)':''} ${w<=2?'바로 앞':'초역세권'}, 도보 약 ${w}분이에요.`]);
+ if(top>=30)G.push([`Tall towers, up to ${top} floors.`,`최고 ${top}층의 고층 단지예요.`]);
+ if(h.y>=2015)G.push(h.y>=2025?[`Brand new: people started moving in during ${h.y}.`,`${h.y}년에 입주를 시작한 새 아파트예요.`]:[`Fairly new: it was built in ${h.y}.`,`${h.y}년에 준공한 준신축이에요.`]);
+ if(f.park>=1.4)G.push([`Plenty of parking, with ${f.park} spaces per home.`,`세대당 주차 ${f.park}대로 넉넉해요.`]);
+ if((h.h||0)>=2400&&G.length<3)G.push([`A big complex of ${comma(h.h)} homes, so sales are frequent and prices are easy to compare.`,`${comma(h.h)}세대 대단지라 거래가 잦고 시세를 비교하기 쉬워요.`]);
+ if(h.sun&&h.sun[0]>=SUN[1])G.push(['Winter sun reaches the fifth floor well.','겨울에도 5층까지 햇빛이 잘 들어요.']);
+ if(!G.length)G.push(near&&near[1]<=40?by:[`Built in ${h.y}, with ${comma(h.h||0)} homes.`,`${h.y}년 준공, ${comma(h.h||0)}세대 단지예요.`]);
+ if(o.only)B.push(['Every recent sale here was below the 5th floor, so the price comes from those.','최근 거래가 모두 5층 미만이라 그 가격을 기준으로 했어요.']);
+ if(o.old)B.push(['No sale on the 5th floor or higher for more than four months, so the price may be out of date.','5층 이상 거래가 넉 달 넘게 없어서 시세가 지금과 다를 수 있어요.']);
+ else if(o.few&&!o.r.fix&&!o.only)B.push(['Fewer than three sales on the 5th floor or higher in six months, so the price is less certain.','최근 6개월간 5층 이상 거래가 3건이 안 돼서 시세가 덜 정확해요.']);
+ if(p>16)B.push([`It sells for about ${won(p-15)} more than ₩15억.`,`15억보다 약 ${wonK(p-15)} 비싸요.`]);else if(p>loan[0][0])B.push([`Just over ₩${loan[0][0]}억, where the loan cap drops from ₩${loan[0][1]}억 to ₩${loan[1][1]}억.`,`${loan[0][0]}억을 조금 넘어서 주택담보대출 한도가 ${loan[0][1]}억에서 ${loan[1][1]}억으로 줄어요.`]);
+ if(f.park&&f.park<1)B.push([`Parking is tight, with ${f.park} spaces per home.`,`세대당 주차 ${f.park}대로 부족해요.`]);
+ if(t<=2026)B.push([`Built in ${h.y}, so it’s old, and much of its value rides on rebuilding or remodeling.`,`${h.y}년에 지은 구축이라 재건축이나 리모델링이 가격을 크게 좌우해요.`]);else if(t<=2029)B.push([`It turns 30 in ${t}, before you’d buy it.`,`${t}년이면 준공 30년으로, 사기 전에 30년이 넘어요.`]);else if(t<=2034)B.push([`It turns 30 in ${t}, around when you’d buy or sell it.`,`${t}년이면 준공 30년으로, 사거나 팔 때쯤이에요.`]);
+ if(w!=null&&w>=12)B.push([`${st[0]}, the nearest station, is about ${w} minutes on foot.`,`가장 가까운 ${stK(st[0])}까지 도보 약 ${w}분이에요.`]);
+ if(o.g!=null&&o.g<=16)B.push(o.g<=0?['Prices haven’t risen since 2021.','2021년 이후로 오르지 않았어요.']:[`Slow growth: only ${o.g}% since 2021.`,`2021년보다 ${o.g}%만 올라 상승이 더뎌요.`]);
+ if(top&&top<RULE.tall)B.push([`Not a tall complex: the highest building has ${top} floors.`,`최고 ${top}층으로 고층 단지는 아니에요.`]);
+ if(h.up)B.push([`The walk home climbs about ${h.up} m from the station.`,`역에서 집까지 약 ${h.up}m 오르막이에요.`]);
+ if(near&&near[1]>=45)B.push([`Even the nearest big office area, ${near[0]}, is about ${near[1]} minutes away by train.`,`가장 가까운 업무지구인 ${near[2]}까지도 전철로 약 ${near[1]}분 걸려요.`]);
+ if(h.sun&&h.sun[0]<SUN[0])B.push(['The fifth floor gets little sun in winter.','겨울에는 5층에 햇빛이 거의 들지 않아요.']);
+ if(!B.length)B.push(!h.tr?[`${far[1]} km from the nearest big office area, ${far[0]}.`,`가장 가까운 업무지구인 ${far[2]}까지 직선거리 ${far[1]}km예요.`]:['Nothing stands out against it in these figures.','수치로 보면 뚜렷한 단점은 없어요.']);
+ return[G.slice(0,5),B.slice(0,6)]}
+const SUN=[2.1,3.5];
+g.CALC={rules,move,med,day,won,wonK,pct,nice,niceK,price,band,cap,all,MON,RULE,SUN,pyeong,hubs,strikes}})(typeof window==='undefined'?globalThis:window);
