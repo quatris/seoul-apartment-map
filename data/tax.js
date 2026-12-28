@@ -1,4 +1,4 @@
-/* Tax and fee rules. Changed only by tool/track.js. */
+/* Tax and fee rules, for the cost calculator and for what a move would take. Each has the day it was last checked (on). Prices in 억, rates in percent, small sums in 만원. src: where each one comes from. Changed only by tool/track.js. */
 window.TAX={"buy":{"on":"2026-12-28","low":[6,1],"high":[9,3],"edu":0.1,"big":85,"rural":0.2,"two":[8,0.4,0.6]},
 "agent":{"on":"2026-12-28","fee":[[9,0.4],[12,0.5],[15,0.6],[1000000000,0.7]],"vat":10},
 "stamp":{"on":"2026-12-28","deed":[[1,0],[10,15],[1000000000,35]],"loan":[[0.5,0],[1,7],[10,15],[1000000000,35]],"share":0.5},
