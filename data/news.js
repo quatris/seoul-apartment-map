@@ -75,6 +75,7 @@ window.NEWS={"items":[
 {"week":"2026-12-21","src":"Korea Real Estate Board, reported by Newsis and Yonhap","seoul":-0.11,"v":{"Gangnam":-0.46,"Seocho":-0.31,"Songpa":-0.73,"Yongsan":-0.09,"Seongdong":-0.1,"Gwangjin":-0.07,"Mapo":-0.05,"Gangdong":-0.15,"Dongjak":-0.14,"Jung":-0.01,"Yeongdeungpo":-0.04,"Yangcheon":-0.01,"Gwanak":0,"Seongbuk":0.07,"Seodaemun":0.04,"Guro":0.05,"Gangseo":0.01,"Dongdaemun":0.06,"Hwaseong":0.27,"Gwacheon":-0.1,"Bundang":0,"Gwangmyeong":0.02,"Suji":0.17},"ko":"한국부동산원(뉴시스, 연합뉴스 보도)"}
 ],
 "log":[
+{"d":"2026-12-28","home":"","kind":"note","t":"Each home’s count of sales in the past year now says that it covers every size in the complex, because the sale site counts it that way.","ko":"최근 1년 거래 건수가 단지 전체(모든 평형)를 센 숫자라고 바로잡아 적었어요. 실거래 사이트가 그렇게 세기 때문이에요."},
 {"d":"2026-12-28","home":"","kind":"fix","t":"What a move would take now counts every fee. Before, it left out the agents’ VAT, the housing bond, the scrivener and stamp duty, about ₩7.5 million on a ₩15억 home.","ko":"이사에 드는 돈에 이제 모든 비용이 들어가요. 전에는 중개보수 부가세, 국민주택채권, 법무사 보수, 인지세가 빠져 있었고, 15억짜리 집이면 약 750만 원 차이예요."},
 {"d":"2026-12-28","home":"","kind":"note","t":"New Costs tab: every tax and fee for buying any home here and for selling yours, with a calculator.","ko":"비용 탭을 새로 만들었어요. 여기 있는 집을 살 때와 우리 집을 팔 때 드는 세금과 비용을 항목별로 계산해요."},
 {"d":"2026-12-28","home":"cheolsan","kind":"drop","t":"Dropped from the list at ₩14.5억. Prices have trailed since 2021, and its schools score 55 out of 100.","ko":"목록에서 제외, 당시 시세 14억 5,000만. 2021년 이후 상승이 더디고 학군 점수가 100점 만점에 55점이에요."},
