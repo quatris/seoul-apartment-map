@@ -6,6 +6,6 @@ Plain HTML, CSS and JavaScript. Nothing to build: any web host can serve these f
 
 - Map and building shapes: © OpenStreetMap contributors (ODbL) and Overture Maps Foundation
 - Heights of the land: Copernicus DEM, © DLR and Airbus, provided by the EU and ESA
-- Map library: Leaflet (BSD-2-Clause). Font: Figtree (SIL Open Font License)
+- The map engine is turn.js, written for this page. Font: Figtree (SIL Open Font License)
 - Prices: registered sales as listed on dapt.kr, with KB Real Estate estimates where shown
 - The pictures are drawn from the building outlines

@@ -15,8 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="서울과 수도권 아파트의 실거래가 시세를 한 지도에서 봐요.">
-<link rel="stylesheet" href="../lib/leaflet.css?v=a7837102">
-<link rel="stylesheet" href="../app.css?v=9cc02a0d">
+<link rel="stylesheet" href="../app.css?v=6744df81">
 <script>window.LANG="ko";window.ROOT="../"</script>
 </head>
 <body>
@@ -36,13 +35,14 @@
     <div id="panel" tabindex="-1"></div>
   </aside>
   <main id="stage">
-    <div id="map" aria-label="Map of Seoul and the area around it. The List view shows the same homes."></div>
+    <div id="map"><canvas tabindex="0" role="application" aria-label="Map of Seoul and the area around it. The List view shows the same homes."></canvas></div>
+    <div id="att">© OpenStreetMap contributors, Overture Maps</div>
     <div id="ctl">
       <div class="lft">
         <label class="lab">Tags show <select id="mode"></select></label>
         <div class="areas" role="group" aria-label="Area"><button data-area="seoul">Seoul</button><button data-area="wide">Outer area</button></div>
       </div>
-      <div class="zoom"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button></div>
+      <div class="rgt"><button id="north" aria-label="Point north"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="n" d="M20 5l6 15H14z"/><path class="s" d="M20 35l-6-15h12z"/></svg></button><div class="zoom"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button></div></div>
     </div>
     <div id="hi" role="note" hidden></div>
   </main>
@@ -55,7 +55,8 @@
   <div id="boot"><b>지도를 불러오는 중</b><span>계속 이 화면이면 새로고침해 주세요.</span></div>
 </div>
 <div id="say" role="status" aria-live="polite"></div>
-<script src="../lib/leaflet.js?v=db49d009"></script>
+<script src="../ground.js?v=324dc950"></script>
+<script src="../turn.js?v=f74a135d"></script>
 <script src="../base.js?v=df95c5de"></script>
 <script src="../calc.js?v=f7f9ff74"></script>
 <script src="../data/homes.js?v=d7fe6787"></script>
@@ -66,7 +67,7 @@
 <script src="../data/list.js?v=706611d5"></script>
 <script src="../data/news.js?v=f68b5c04"></script>
 <script src="../data/photos.js?v=92fbe44a"></script>
-<script src="../app.js?v=5354386a"></script>
+<script src="../app.js?v=5043a59a"></script>
 <script type="late" src="../map.js?v=bb01fa8a"></script>
 <script type="late" src="../view3d.js?v=e47b93c4"></script>
 <script type="late" src="../towers.js?v=12544f97"></script>

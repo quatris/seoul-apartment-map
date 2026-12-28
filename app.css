@@ -44,31 +44,10 @@ a{color:var(--intx)}h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none
 .areas button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
 .zoom{display:grid;background:var(--bg);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
 .zoom button{width:46px;height:44px;font-size:1.5rem;line-height:1;font-weight:400}.zoom button+button{border-top:1px solid var(--rule)}
-.leaflet-container{font:inherit}.leaflet-control-attribution{font-size:11px!important;background:none!important;color:var(--mute)!important;padding:0 8px 4px!important}
-.leaflet-bottom{z-index:2}
-/* pins */
-.pin{position:absolute;left:0;top:0;width:0;height:0}
-.pin .dot{position:absolute;border-radius:50%;box-sizing:border-box;width:14px;height:14px;left:-7px;top:-7px;border:2px solid var(--bg);box-shadow:0 0 0 .5px light-dark(rgba(16,24,40,.35),rgba(0,0,0,.7))}
-.in .dot{background:var(--in)}.st .dot{background:var(--bg);border:4px solid var(--st)}.up .dot{background:var(--up);width:11px;height:11px;left:-5.5px;top:-5.5px;border-width:1.5px}
-.pill{position:absolute;white-space:nowrap;border-radius:9px;font-weight:750;font-size:14px;line-height:1;text-align:center;box-shadow:0 1px 5px light-dark(rgba(16,24,40,.3),rgba(0,0,0,.6));padding:6px 8px;height:27px}
-.pill.nm{height:42px;padding:6px 9px}.pill small{display:block;font-size:13px;font-weight:600;margin-top:4px;overflow:hidden;text-overflow:ellipsis;max-width:140px}
-.in .pill{background:var(--in);color:#fff}.st .pill{background:var(--bg);color:var(--sttx);border:2px solid var(--st);padding:4px 5px}.st .pill.nm{padding:4px 7px}
-.up .pill{background:light-dark(rgba(255,255,255,.94),rgba(38,44,53,.95));color:var(--uptx);font-weight:650}
-.pill:after{content:"";position:absolute;left:var(--tx,50%);width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:inherit}
-.pill.a:after{bottom:-4px}.pill.b:after{top:-4px}.st .pill.a:after{bottom:-6px}.st .pill.b:after{top:-6px}.st .pill:after{box-shadow:none;background:var(--st)}
-.pill.l:after,.pill.r:after{display:none}
-.pill .s{margin-right:3px;font-size:12px}
-.leaflet-container.sel .pin:not(.on){opacity:.5}
-.pin.on .dot{width:20px;height:20px;left:-10px;top:-10px;border-width:3px;background:var(--ink);border-color:var(--bg)}
-.pin.on .pill{box-shadow:0 0 0 3px var(--bg),0 4px 14px rgba(0,0,0,.4)}
-.lbl{position:absolute;white-space:nowrap;transform:translate(-50%,-50%);font-weight:650;pointer-events:none;color:light-dark(#4b5362,#aeb8c6);text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land),0 0 2px var(--land)}
-.lbl.gu{font-size:13px;letter-spacing:.02em;color:light-dark(#6a7383,#8f9aaa)}
-.lbl.ct{font-size:14px;color:light-dark(#4b5362,#b5bfcc)}
-.lbl.wa{font-size:13px;font-style:italic;font-weight:550;color:light-dark(#2d6ea3,#7db4de);text-shadow:none}
-.lbl i{text-shadow:none}.lbl.stn{font-size:13px;transform:translate(9px,-50%);display:flex;gap:4px;align-items:center;color:var(--ink)}
-.lbl.hub{font-size:13px;font-weight:750;color:var(--ink);transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px}
-.lbl.hub:before{content:"";width:9px;height:9px;background:var(--ink);transform:rotate(45deg) scale(.8);border:1.5px solid var(--land)}
-.walk{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;border-radius:12px;padding:3px 9px;box-shadow:0 0 0 2px var(--land)}
+#map canvas{display:block;touch-action:none;outline-offset:-3px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#map canvas:active{cursor:grabbing}
+#att{position:absolute;left:0;bottom:0;z-index:2;font-size:11px;color:var(--mute);padding:0 8px 4px;pointer-events:none}
+/* the compass sits above the zoom buttons. Its red end is north */
+.rgt{display:grid;gap:8px;justify-items:end}#north{width:46px;height:46px;border-radius:50%;background:var(--bg);box-shadow:var(--sh);display:grid;place-items:center;touch-action:none}#north svg{width:38px;height:38px;display:block}#north .n{fill:#e0342b}#north .s{fill:light-dark(#b9c1cc,#5c6675)}#north.on{box-shadow:var(--sh),0 0 0 2px var(--in)}
 /* card */
 #card{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:8;background:var(--bg);border-radius:20px;box-shadow:0 -2px 30px light-dark(rgba(16,24,40,.22),rgba(0,0,0,.6));padding:6px 14px 14px;touch-action:none;transition:transform .22s;max-width:520px;margin:auto}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--rule);margin:2px auto 8px}

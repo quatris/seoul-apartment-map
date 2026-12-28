@@ -30,102 +30,94 @@ const I={x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6
 const say=t=>{$('#say').textContent=t};
 
 /* ---------- map data ---------- */
-const AB=new Uint8Array(128).fill(255);[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].forEach((c,i)=>AB[c.charCodeAt(0)]=i);
-function dec(s){const xy=[],rs=[0],fs=[0];let v=0,sh=0,px=0,py=0,ax=0;
- for(let i=0;i<=s.length;i++){const c=i<s.length?s.charCodeAt(i):32;
-  if(c===32||c===44){if(xy.length/2>rs[rs.length-1])rs.push(xy.length/2);if(c===32&&rs.length-1>fs[fs.length-1])fs.push(rs.length-1);continue}
-  const d=AB[c];v|=(d&31)<<sh;if(d&32){sh+=5;continue}const n=v&1?-((v+1)>>1):v>>1;v=sh=0;if(ax){py+=n;xy.push(px,py);ax=0}else{px+=n;ax=1}}
- const n=fs.length-1,b=new Int32Array(n*4),X=Int32Array.from(xy);
- for(let f=0;f<n;f++){let a=1e9,c=1e9,d=-1e9,e=-1e9;for(let i=rs[fs[f]];i<rs[fs[f+1]];i++){const x=X[2*i],y=X[2*i+1];if(x<a)a=x;if(x>d)d=x;if(y<c)c=y;if(y>e)e=y}b.set([a,c,d,e],f*4)}
- return{n,xy:X,rs:Int32Array.from(rs),fs:Int32Array.from(fs),b}}
-/* every piece is encoded on its own, so pieces are joined after decoding */
-const join=g=>{const xy=[],rs=[0],fs=[0],b=[];for(const p of g){const a=xy.length/2,r0=rs.length-1;for(const v of p.xy)xy.push(v);for(let i=1;i<p.rs.length;i++)rs.push(a+p.rs[i]);for(let i=1;i<p.fs.length;i++)fs.push(r0+p.fs[i]);for(const v of p.b)b.push(v)}return{n:fs.length-1,xy:Int32Array.from(xy),rs,fs,b}};
-/* streets and buildings around homes that joined the list later come from data/more.js */
-const L_={},NR=()=>!!window.MAPN,NONE={n:0,xy:new Int32Array(0),rs:[0],fs:[0],b:[]},lay=k=>{if(L_[k])return L_[k];const s=M[k]||window.MAPW?.[k]||window.MAPN?.[k];if(!s)return NONE;const x=window.MAPN?.[k]&&window.MORE?P.map(h=>window.MORE[h.id]?.nr?.[k]).filter(Boolean):[];return L_[k]=x.length?join([dec(s),...x.map(dec)]):dec(s)};
-const RAIL=M.rail.map(r=>({c:r[2],k:r[0],g:null,s:r[3]})),rg=r=>r.g||(r.g=dec(r.s));
-const pls=id=>M.plots[id]||byId[id]?.pl,plot=id=>pls(id)?dec(pls(id)):null;
-const [ox,oy]=M.o,ll=(x,y)=>L.CRS.EPSG3857.pointToLatLng(L.point((x+ox)/2**17,(y+oy)/2**17),0),pt=(a,o)=>{const p=L.CRS.EPSG3857.latLngToPoint(L.latLng(a,o),17);return[p.x-ox,p.y-oy]};
+/* the ground is painted by ground.js, here for small pictures and in a helper of its own for the map */
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
-const TH={l:{land:'#f4f2ee',out:'rgba(236,236,236,.5)',water:'#a8d3ee',green:'#d2e8c5',b:'#e2dcd3',bh:'#c9bfb2',bs:'#cfc7bb',mw:'#f6c667',mwc:'#d99a2b',pr:'#fff',prc:'#cfc9bf',se:'#fff',sec:'#dcd6cc',re:'#ffffff',gu:'rgba(90,100,120,.45)',seoul:'#4a5670',plot:'rgba(10,92,255,.13)',plots:'rgba(10,92,255,.55)',halo:'rgba(255,255,255,.85)',sf:'#fff',sb:'#2a313d'},
- d:{land:'#20252d',out:'rgba(14,16,20,.5)',water:'#174a6e',green:'#263f31',b:'#2a3039',bh:'#4a5362',bs:'#333a45',mw:'#7d6430',mwc:'#3a2f18',pr:'#3f4753',prc:'#15181d',se:'#343b46',sec:'#15181d',re:'#2b313a',gu:'rgba(160,172,192,.4)',seoul:'#a3b0c6',plot:'rgba(110,155,255,.2)',plots:'rgba(130,170,255,.7)',halo:'rgba(20,23,28,.85)',sf:'#14171c',sb:'#e8edf4'}};
-function path(c,g,x0,y0,k,w,h,poly){const x1=x0+w/k,y1=y0+h/k,m=6/k;c.beginPath();let any=0;
- for(let f=0;f<g.n;f++){const b=f*4;if(g.b[b]>x1+m||g.b[b+2]<x0-m||g.b[b+1]>y1+m||g.b[b+3]<y0-m)continue;any=1;
-  for(let r=g.fs[f];r<g.fs[f+1];r++){let i=g.rs[r];const e=g.rs[r+1];c.moveTo((g.xy[2*i]-x0)*k,(g.xy[2*i+1]-y0)*k);for(i++;i<e;i++)c.lineTo((g.xy[2*i]-x0)*k,(g.xy[2*i+1]-y0)*k);if(poly)c.closePath()}}
- return any}
-let PLOTS=null;
-function paint(c,x0,y0,k,w,h,z,res,o={}){const T=dark()?TH.d:TH.l,fill=(l,s)=>{if(path(c,lay(l),x0,y0,k,w,h,1)){c.fillStyle=s;c.fill('evenodd')}},line=(g,s,lw,dash)=>{if(lw>0&&path(c,g,x0,y0,k,w,h,0)){c.setLineDash(dash?dash.map(d=>d*res):[]);c.strokeStyle=s;c.lineWidth=lw*res;c.stroke()}};
- const fine=z>=12&&NR();
- c.lineCap='round';c.lineJoin='round';c.fillStyle=T.land;c.fillRect(0,0,w,h);
- fill(fine?'g1':'g0',T.green);fill(fine?'w1':'w0',T.water);if(fine)line(lay('wl'),T.water,z>=14?2.2:1.2);
- const v=(a,b,d,e)=>z<=11?a:z===12?b:z===13?d:z===14?e:e*1.75**(z-14);
- const sets=fine?[['r1','re','sec',z>=15?v(0,0,0,1.6):z===14?.9:0,1],['t1','se','sec',v(0,0,1.4,2.4),1],['s1','se','sec',v(0,1.2,2.2,3.4),1],['p1','pr','prc',v(0,2.1,3.2,4.8),1.2],['ml','mw','mwc',v(0,.8,1.4,2.2),.8],['m1','mw','mwc',v(0,2.4,3.4,5),1.2]]:[['p0','pr','prc',z<=9?.7:z>=13?2.6:1.3,z<=9?0:.7],['m0','mw','mwc',z<=9?1.2:z>=13?3.2:1.9,.5]];
- for(const[l,,b,lw,cw]of sets)if(lw&&z>=13||lw&&!fine||lw&&z===12&&l!=='s1')line(lay(l),T[b],lw+cw);
- for(const[l,a,,lw]of sets)if(lw)line(lay(l),T[a],lw);
- if(z>=15&&fine&&!o.flat){fill('bo',T.b);if(path(c,lay('bh'),x0,y0,k,w,h,1)){c.fillStyle=T.bh;c.fill('evenodd')}}
- if(z>=13){const pg=o.flat?plot(o.flat):PLOTS;if(pg&&path(c,pg,x0,y0,k,w,h,1)){c.fillStyle=T.plot;c.fill('evenodd');c.setLineDash([]);c.strokeStyle=T.plots;c.lineWidth=1.3*res;c.stroke()}}
- if(!o.mini){const s=lay('seoul');c.beginPath();c.rect(0,0,w,h);for(let r=0;r<s.rs.length-1;r++){let i=s.rs[r];c.moveTo((s.xy[2*i]-x0)*k,(s.xy[2*i+1]-y0)*k);for(i++;i<s.rs[r+1];i++)c.lineTo((s.xy[2*i]-x0)*k,(s.xy[2*i+1]-y0)*k);c.closePath()}c.fillStyle=T.out;c.fill('evenodd');
-  if(z>=11)line(lay('gu'),T.gu,1,[4,3]);line(s,T.seoul,z<=10?1.6:2.2)}
- const rw=z<=9?1.1:z===10?1.4:z===11?1.9:z===12?2.5:z===13?3.2:z===14?3.8:4.6;
- for(const r of RAIL)z>10&&line(rg(r),T.halo,rw+1.6);
- c.globalAlpha=z<=10?.5:z===11?.62:z===12?.8:.95;for(const r of RAIL)line(rg(r),dark()?mix(r.c):r.c,rw);c.globalAlpha=1;
- if(z>=11){c.setLineDash([]);const R=z===11?1.7:z===12?2.8:z===13?4:z===14?5.5:7;for(const s of M.st){const x=(s[1]-x0)*k,y=(s[2]-y0)*k,m=R*res*2;if(x<-m||y<-m||x>w+m||y>h+m)continue;const two=s[3].length>1;c.beginPath();c.arc(x,y,(two&&z>11?R*1.25:R)*res,0,7);c.fillStyle=T.sf;c.fill();c.strokeStyle=two?T.sb:dark()?mix(LC[s[3]]||'#888'):LC[s[3]]||'#888';c.lineWidth=(z<=11?1:z<=13?1.8:2.6)*res;c.stroke()}}}
-const mixc={};function mix(h){return mixc[h]||(mixc[h]='#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.72+255*.28).toString(16).padStart(2,'0')).join(''))}
-PLOTS=join(P.map(h=>plot(h.id)).filter(Boolean));
+const pls=id=>M.plots[id]||byId[id]?.pl,plotL=P.map(h=>pls(h.id)).filter(Boolean),GR=GROUND(M,plotL),dec=GR.dec,plot=id=>pls(id)?dec(pls(id)):null;
+/* layers that came later, with the pieces for homes that joined the list later */
+const layers=()=>{const o={};for(const W of[window.MAPW,window.MAPN])if(W)for(const k in W)o[k]=[W[k]];if(window.MAPN&&window.MORE)for(const h of P)for(const k in window.MORE[h.id]?.nr||{})o[k]?.push(window.MORE[h.id].nr[k]);return o};
+const paint=(c,x0,y0,k,w,h,z,res,o={})=>GR.paint(c,x0,y0,k,w,h,z,res,{...o,dark:dark(),flat:o.flat?plot(o.flat):null});
+const [ox,oy]=M.o,ll=(x,y)=>({lat:Math.atan(Math.sinh(Math.PI*(1-2*(y+oy)/W17)))*180/Math.PI,lng:(x+ox)/W17*360-180}),pt=(a,o)=>{const s=Math.sin(a*Math.PI/180);return[(o+180)/360*W17-ox,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*W17-oy]};
 
 /* ---------- map ---------- */
 const S={tab:wide()?'list':'map',sel:null,full:false,cmp:false,via:false};let U={sel:null,full:false};
 const F={b:new Set(['in','st','up']),area:'all',sort:'best',q:''};
-const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:0,zoomDelta:1,wheelPxPerZoomLevel:90,minZoom:9,maxZoom:17,maxBoundsViscosity:.8,tapTolerance:20,fadeAnimation:!calm(),zoomAnimation:!calm(),markerZoomAnimation:true,bounceAtZoomLimits:false});
-map.setView([37.55,126.99],10.5,{animate:false});
-L.control.attribution({position:'bottomleft',prefix:false}).addAttribution('© OpenStreetMap contributors, Overture Maps').addTo(map);
-const RES=Math.min(3,Math.max(1.5,(devicePixelRatio||1)*1.3)),Q=[];let busy=0;
-function run(){busy=0;const t=performance.now();while(Q.length&&performance.now()-t<14){const j=Q.shift();if(!j.dead)j.go()}if(Q.length&&!busy){busy=1;setTimeout(run,0)}}
-const VT=L.GridLayer.extend({createTile(co,done){const e=document.createElement('canvas'),s=256,n=Math.round(s*RES);e.width=e.height=n;e.style.width=e.style.height=s+'px';const k=2**(co.z-17),x0=co.x*s/k-ox,y0=co.y*s/k-oy,j={go(){const c=e.getContext('2d');if(c)paint(c,x0,y0,k*n/s,n,n,co.z,n/s);if(!j.in){j.in=1;done(null,e)}}};e._j=j;Q.push(j);if(!busy){busy=1;setTimeout(run,0)}return e}});
-let tiles=new VT({updateWhenZooming:false,updateWhenIdle:false,keepBuffer:1,maxZoom:17,minZoom:8});tiles.on('tileunload',e=>{if(e.tile._j)e.tile._j.dead=1});tiles.addTo(map);
-map.createPane('labels').style.cssText='z-index:450;pointer-events:none';map.createPane('pins').style.cssText='z-index:620;pointer-events:none';
-const mk=(p,html,cl,pane)=>L.marker(p,{icon:L.divIcon({className:cl,html,iconSize:[0,0]}),interactive:false,keyboard:false,pane});
-const pin={};for(const h of P){h.ll=ll(...h.xy);const m=mk(h.ll,'<i class="dot"></i>','pin '+h.band,'pins').addTo(map);m.getElement().setAttribute('aria-hidden','true');pin[h.id]={m,k:''}}
-const CT=[['Bundang',37.365,127.122],['Suji',37.322,127.088],['Gwanggyo',37.285,127.055],['Pangyo',37.398,127.103],['Pyeongchon',37.392,126.955],['Gwacheon',37.433,127.003],['Misa',37.566,127.197],['Gwangmyeong',37.462,126.868],['Dongtan',37.205,127.075],['Suwon',37.266,127.005],['Seongnam',37.438,127.142],['Goyang',37.656,126.838],['Incheon',37.49,126.735],['Bucheon',37.503,126.775],['Hanam',37.539,127.213],['Guri',37.598,127.139],['Anyang',37.398,126.922],['Namyangju',37.64,127.2]];
-const HUB=[['City Hall',37.5657,126.977,'시청'],['Yeouido',37.5236,126.925,'여의도'],['Gangnam',37.4979,127.0276,'강남']];
-/* how wide a label is likely to be: Korean letters take about twice the room */
-const tw=(s,c)=>[...s].reduce((a,x)=>a+(x>'\u1100'?1.75:1),0)*c;
-let lab=[];
+let hand=0,LINK=null;
+/* starts a helper that paints the map beside the page. Where a browser or a page doesn't allow one, the map paints itself */
+const helper=()=>{if(window.NOHELP||typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return null;const w=new Worker(window.SOLO?URL.createObjectURL(new Blob([[...document.scripts].find(s=>/self\.GROUND=/.test(s.textContent)).textContent],{type:'text/javascript'})):$('script[src*="ground.js"]').src);w.postMessage({M,plots:plotL});return w};
+/* the engine is turn.js. Here is what it asks for: how to paint a square of ground, what to draw over it, and what a tap means */
+const TOP=pt(37.84,126.55),LOW=pt(37.02,127.45);
+const map=TurnMap($('#map canvas'),{org:[ox,oy],box:[TOP[0],TOP[1],LOW[0],LOW[1]],min:9,max:17,calm,land:()=>GR.land(dark()),paint:(...a)=>GR.paintG(...a,{dark:dark()}),worker:helper,dark,over,
+ hand(){hand=1},live(){close_();return place()},rest(){place();close_()},hit:(x,y)=>!!near(x,y),tap(x,y){tapAt(x,y)},frame:needle});
+const close_=()=>{if(map.cam.z>=11.6&&awake)need('near.js','data/more.js')};let awake=false;
+for(const h of P)h.ll=ll(...h.xy);
+const CT=[['Bundang',37.365,127.122],['Suji',37.322,127.088],['Gwanggyo',37.285,127.055],['Pangyo',37.398,127.103],['Pyeongchon',37.392,126.955],['Gwacheon',37.433,127.003],['Misa',37.566,127.197],['Gwangmyeong',37.462,126.868],['Dongtan',37.205,127.075],['Suwon',37.266,127.005],['Seongnam',37.438,127.142],['Goyang',37.656,126.838],['Incheon',37.49,126.735],['Bucheon',37.503,126.775],['Hanam',37.539,127.213],['Guri',37.598,127.139],['Anyang',37.398,126.922],['Namyangju',37.64,127.2]].map(([n,a,o])=>[n,pt(a,o)]);
+const HUB=[['City Hall',37.5657,126.977,'시청'],['Yeouido',37.5236,126.925,'여의도'],['Gangnam',37.4979,127.0276,'강남']].map(([n,a,o,k])=>[n,pt(a,o),k]),RIV=pt(37.5178,126.972);
+/* how wide a piece of text is on a sign */
+const FF='Figtree,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif',MC=(()=>{try{return document.createElement('canvas').getContext('2d')}catch{return null}})(),TWC=new Map;
+const tw=(s,f)=>{const k=f+s;let w=TWC.get(k);if(w==null){if(MC){MC.font=f+' '+FF;w=MC.measureText(s).width}else w=[...s].reduce((a,x)=>a+(x>'\u1100'?1.75:1),0)*7.4;TWC.set(k,w)}return w};
+const cut=(s,f,w)=>{if(tw(s,f)<=w)return s;const a=[...s];while(a.length>1&&tw(a.join('')+'…',f)>w)a.pop();return a.join('').trim()+'…'};
+/* ---------- signs: each is drawn once on its own small canvas, then only placed ---------- */
+const SGN={l:{bg:'#fff',ink:'#12161d',in:'#0a5cff',st:'#e07a00',sttx:'#964100',up:'#7b8595',upbg:'rgba(255,255,255,.95)',uptx:'#4c5564',ring:'rgba(16,24,40,.35)',sh:'rgba(16,24,40,.32)',land:'#f4f2ee',lb:'#4b5362',gu:'#6a7383',ct:'#4b5362',wa:'#2d6ea3'},d:{bg:'#14171c',ink:'#f1f4f8',in:'#2a66f0',st:'#e07a10',sttx:'#ffb671',up:'#8a94a4',upbg:'rgba(38,44,53,.96)',uptx:'#c3cad5',ring:'rgba(0,0,0,.7)',sh:'rgba(0,0,0,.6)',land:'#20252d',lb:'#aeb8c6',gu:'#8f9aaa',ct:'#b5bfcc',wa:'#7db4de'}};
+const SP=new Map,SR=Math.min(3,Math.max(2,devicePixelRatio||1));
+/* while the map moves, only a few new signs are drawn at a time, and the rest follow a moment later */
+let spT=0,spN=0;function sprite(key,w,h,draw){key=(dark()?'d':'l')+key;let s=SP.get(key);if(s)return s;if(map.moving()){if(spT>3){spN++;return null}}const t0=performance.now();const c=document.createElement('canvas');c.width=Math.ceil(w*SR);c.height=Math.ceil(h*SR);const g=c.getContext('2d');if(g){g.scale(SR,SR);g.textBaseline='alphabetic';draw(g,dark()?SGN.d:SGN.l)}s={c:g?c:null,w:c.width/SR,h:c.height/SR};SP.set(key,s);spT+=performance.now()-t0;return s}
+const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+const txt=(g,s,x,y,f,c,al='center',halo)=>{g.font=f+' '+FF;g.textAlign=al;if(halo){g.lineJoin='round';g.strokeStyle=halo;g.lineWidth=3.6;g.globalAlpha=.92;g.strokeText(s,x,y);g.globalAlpha=1}g.fillStyle=c;g.fillText(s,x,y)};
+const dotS=(b,on)=>sprite('dot'+b+on,26,26,(g,C)=>{const R=on?10:b==='up'?5.5:7,c=(r,f)=>{g.beginPath();g.arc(13,13,r,0,7);g.fillStyle=f;g.fill()};c(R+.5,C.ring);c(R,b==='st'&&!on?C.st:C.bg);on?c(7,C.ink):b==='st'?c(3,C.bg):c(R-(b==='up'?1.5:2),C[b])});
+/* a price tag. side says where it stands from the dot, and the small corner points at the dot */
+const PM=10,pillS=(b,side,t,name,w,H,star,on)=>sprite(['pill',b,side,t,name,w.toFixed(0),star,on].join('|'),w+2*PM,H+2*PM,(g,C)=>{const x=PM,y=PM,m=x+w/2,bg=b==='in'?C.in:b==='st'?C.bg:C.upbg,fg=b==='in'?'#fff':b==='st'?C.sttx:C.uptx,tip=(d,f)=>{if(side!=='a'&&side!=='b')return;const Y=side==='a'?y+H-d:y+d,s=side==='a'?1:-1;g.beginPath();g.moveTo(m-6.2,Y);g.lineTo(m+6.2,Y);g.lineTo(m,Y+s*6.4);g.closePath();g.fillStyle=f;g.fill()};
+ if(on){rr(g,x-3,y-3,w+6,H+6,12);g.fillStyle=C.bg;g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=8*SR;g.shadowOffsetY=2*SR;g.fill();g.shadowColor='transparent'}
+ rr(g,x,y,w,H,9);if(!on){g.shadowColor=C.sh;g.shadowBlur=4*SR;g.shadowOffsetY=SR}g.fillStyle=b==='st'?C.st:bg;g.fill();g.shadowColor='transparent';tip(0,b==='st'?C.st:bg);if(b==='st'){rr(g,x+2,y+2,w-4,H-4,7);g.fillStyle=bg;g.fill()}
+ const f=(b==='up'?650:750)+' 14px',sw=star?tw('★','750 12px')+3:0,ty=y+(name?17.6:18.4),tx=m+sw/2;if(star)txt(g,'★',tx-tw(t,f)/2-3,ty-.4,'750 12px',fg,'right');txt(g,t,tx,ty,f,fg);if(name)txt(g,cut(name,'600 13px',w-14),m,y+35,'600 13px',fg)});
+/* a name on the map */
+const LBF={hub:'750 13px',wa:'italic 550 13px',gu:'650 13px',ct:'650 14px'};
+const nameS=(t,cl)=>{const f=LBF[cl],w=tw(t,f)+(cl==='hub'?16:0)+8;return sprite('n'+cl+t,w,22,(g,C)=>{let x=w/2;if(cl==='hub'){g.save();g.translate(9,11);g.rotate(Math.PI/4);g.fillStyle=C.land;g.fillRect(-4.6,-4.6,9.2,9.2);g.fillStyle=C.ink;g.fillRect(-3.2,-3.2,6.4,6.4);g.restore();x+=8}txt(g,t,x,15.6,f,cl==='hub'?C.ink:C[cl],'center',cl==='wa'?null:C.land)})};
+const LBT=c=>/\d/.test(c)?c:{S:'SB',B:'S-B',G:'GJ',P:'AR',A:'GTX',U:'UI',L:'SL',C:'GC',K:'GG',W:'SH',I:'GP'}[c]||c;
+const bdw=s=>[...s].map(c=>Math.max(20,tw(LBT(c),'750 12px')+11)),stnS=(t,ls)=>{const W=bdw(ls),bw=W.reduce((a,b)=>a+b+3,0),w=bw+tw(t,'650 13px')+8;return sprite('s'+ls+t,w,24,(g,C)=>{let x=1;[...ls].forEach((c,i)=>{rr(g,x,2,W[i],20,10);g.fillStyle=LC[c];g.fill();txt(g,LBT(c),x+W[i]/2,16.3,'750 12px','#fff');x+=W[i]+3});txt(g,t,x+1,16.6,'650 13px',C.ink,'left',C.land)})};
+const walkS=t=>{const w=tw(t,'700 13px')+22;return sprite('w'+t,w,28,(g,C)=>{rr(g,0,0,w,28,14);g.fillStyle=C.land;g.fill();rr(g,2,2,w-4,24,12);g.fillStyle=C.ink;g.fill();txt(g,t,w/2,18.6,'700 13px',C.bg)})};
 const shown=()=>P.filter(h=>F.b.has(h.band)&&okx(h)||h.id===S.sel);
 const MODE={p:[['Price','가격'],h=>p1(h.p)],g:[['Growth since 2021','2021년 대비 상승률'],h=>h.g!=null?pct(h.g):_('New','신규')],q:[['Last 3 months','최근 3개월'],h=>h.q.q!=null?pct(h.q.q):'–'],t:[['Train to Gangnam','강남까지 전철'],h=>h.tr?h.tr[0][0]+_(' min','분'):'–'],w:[['Walk to station','역까지 도보'],h=>wk(h)!=null?wk(h)+_(' min','분'):'–'],f:[['Tallest building','최고 층수'],h=>h.top?_(h.top+' fl',h.top+'층'):'–']};
-function place(){ /* choose which homes get a price tag, without overlaps */
- const z=map.getZoom(),sz=map.getSize();if(!sz.x)return;const ch=wide()?0:cardh(),box=[[0,sz.y-(S.sel&&!wide()?78:126)-ch,204,sz.y],[sz.x-64,sz.y-126-ch,sz.x,sz.y]],hit=(a)=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
- const V=shown(),pos=new Map(V.map(h=>[h.id,map.latLngToContainerPoint(h.ll)])),rank=h=>(h.id===S.sel?-9:0)+(h.star?-2:0)+({in:0,st:1,up:2}[h.band])+(h.o&&z<11.5?.5:0)-h.q.score/40;
- for(const l of lab)l.remove();lab=[];const B=map.getBounds().pad(.05),add=(la,html,cl,w,hh,dx=0)=>{if(!B.contains(la))return;const p=map.latLngToContainerPoint(la),r=dx?[p.x+dx-2,p.y-hh/2,p.x+dx+w,p.y+hh/2]:[p.x-w/2-3,p.y-hh/2,p.x+w/2+3,p.y+hh/2];if(hit(r))return;box.push(r);lab.push(mk(la,`<span class="lbl ${cl}">${html}</span>`,'',"labels").addTo(map))};
- for(const[n,a,o,k]of HUB)if(!S.sel)add(L.latLng(a,o),_(n,k),'hub',tw(_(n,k),7.4)+16,18);
- const named=z>=13.6;
- for(const h of P){const e=pin[h.id].m.getElement(),on=F.b.has(h.band)&&okx(h)||h.id===S.sel;e.style.display=on?'':'none';e.classList.toggle('on',h.id===S.sel)}
- const dots=V.map(h=>pos.get(h.id)),tags=[];
- for(const h of [...V].sort((a,b)=>rank(a)-rank(b))){const p=pos.get(h.id),me=pin[h.id],sel=h.id===S.sel;let pick=null;
-  if(p.x>-80&&p.y>-40&&p.x<sz.x+80&&p.y<sz.y+60&&(sel||!tags.some(r=>p.x>r[0]-5&&p.x<r[2]+5&&p.y>r[1]-5&&p.y<r[3]+5))){const n_=named||sel,t=MODE[F.m][1](h),w=n_?Math.min(158,Math.max(tw(t,8.4)+20,tw(nm(h),6.9)+20)):tw(t,7.7)+14+(h.star?15:0),H=n_?42:27,g=sel?16:11;let best=9;
-   const sq=sel&&h.st[0]?map.latLngToContainerPoint(ll(h.st[0][4],h.st[0][5])):null,dn=sq&&sq.y<p.y;
-   for(const[c,x,y]of[...(dn?[['b',p.x-w/2,p.y+g]]:[]),['a',p.x-w/2,p.y-g-H],['b',p.x-w/2,p.y+g],['r',p.x+g-1,p.y-H/2],['l',p.x-g+1-w,p.y-H/2]]){const r=[x-2,y-2,x+w+2,y+H+2];if(!sel&&(hit(r)||r[0]<3||r[2]>sz.x-3||r[3]>sz.y-4||r[1]<(wide()?4:112)))continue;const over=dots.reduce((n,d)=>n+(d!==p&&d.x>r[0]-3&&d.x<r[2]+3&&d.y>r[1]-3&&d.y<r[3]+3),0);const s=over+(c==='a'?0:c==='b'?.2:.4);if(s<best){best=s;pick={c,x:x-p.x,y:y-p.y,w,r,nm:n_,t}}if(sel)break}
+let TAG={}; /* where each home's price tag stands now: side, corner and size */
+function place(){ /* choose which homes get a price tag and which names are shown, without overlaps, and leave every sign upright */
+ const z=map.cam.z,[W,H0]=map.size();if(!W)return;spT=spN=0;const ch=wide()?0:cardh(),box=[[0,H0-(S.sel&&!wide()?78:126)-ch,204,H0],[W-64,H0-180-ch,W,H0]],hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
+ const at=(x,y)=>{const p=map.at(x,y);return{x:p[0],y:p[1]}},V=shown(),pos=new Map(V.map(h=>[h.id,at(...h.xy)])),rank=h=>(h.id===S.sel?-9:0)+(h.star?-2:0)+({in:0,st:1,up:2}[h.band])+(h.o&&z<11.5?.5:0)-h.q.score/40;
+ const out=[],inside=p=>p.x>-.05*W&&p.x<1.05*W&&p.y>-.05*H0&&p.y<1.05*H0;
+ /* a name: middle of its picture on the place, or to the right of it when dx is given */
+ const add=(k,xy,s,w,hh,dx=0)=>{const p=at(...xy);if(!inside(p))return;const r=dx?[p.x+dx-2,p.y-hh/2,p.x+dx+w,p.y+hh/2]:[p.x-w/2-3,p.y-hh/2,p.x+w/2+3,p.y+hh/2];if(hit(r))return;box.push(r);const q=s();if(q)out.push({k:'n'+k,x:xy[0],y:xy[1],s:q,dx:dx||-q.w/2,dy:-q.h/2,o:0})};
+ if(!S.sel)for(const[n,xy,k]of HUB){const t=_(n,k);add('hub'+t,xy,()=>nameS(t,'hub'),tw(t,LBF.hub)+20,18)}
+ const named=z>=13.6,dots=V.map(h=>pos.get(h.id)),tags=[],T={};
+ for(const h of [...V].sort((a,b)=>rank(a)-rank(b))){const p=pos.get(h.id),was=TAG[h.id],sel=h.id===S.sel;let pick=null;
+  if(p.x>-80&&p.y>-40&&p.x<W+80&&p.y<H0+60&&(sel||!tags.some(r=>p.x>r[0]-5&&p.x<r[2]+5&&p.y>r[1]-5&&p.y<r[3]+5))){const n_=named||sel,t=MODE[F.m][1](h),st=h.star?15:0,w=Math.round(n_?Math.min(158,Math.max(tw(t,'750 14px')+st+22,tw(nm(h),'600 13px')+20)):tw(t,'750 14px')+17+st),H=n_?42:27,g=sel?16:11;let best=9;
+   const sq=sel&&h.st[0]?at(h.st[0][4],h.st[0][5]):null,dn=sq&&sq.y<p.y;
+   for(const[c,x,y]of[...(dn?[['b',p.x-w/2,p.y+g]]:[]),['a',p.x-w/2,p.y-g-H],['b',p.x-w/2,p.y+g],['r',p.x+g-1,p.y-H/2],['l',p.x-g+1-w,p.y-H/2]]){const r=[x-2,y-2,x+w+2,y+H+2];if(!sel&&(hit(r)||r[0]<3||r[2]>W-3||r[3]>H0-4||r[1]<(wide()?4:112)))continue;const over=dots.reduce((n,d)=>n+(d!==p&&d.x>r[0]-3&&d.x<r[2]+3&&d.y>r[1]-3&&d.y<r[3]+3),0);const s=over+(c==='a'?0:c==='b'?.2:.4)-(was&&was.c===c?.5:0);if(s<best){best=s;pick={c,x:x-p.x,y:y-p.y,w,H,r,nm:n_,t}}if(sel)break}
    if(!sel&&best>=(z<11?3:2))pick=null}
-  if(pick){box.push(pick.r);tags.push(pick.r)}box.push([p.x-6,p.y-6,p.x+6,p.y+6]);
-  const key=pick?[pick.c,pick.nm,pick.w|0,pick.t,h.star,ko].join():'';if(key!==me.k){me.k=key;me.m.getElement().innerHTML='<i class="dot"></i>'+(pick?`<span class="pill ${pick.c}${pick.nm?' nm':''}" style="left:${pick.x.toFixed(1)}px;top:${pick.y.toFixed(1)}px;width:${pick.w.toFixed(1)}px">${h.star?'<span class="s">★</span>':''}${pick.t}${pick.nm?`<small>${esc(nm(h))}</small>`:''}</span>`:'')}
-  if(sel&&walkM)walkM.getElement().style.display=sq0(h,p)<74?'none':'';me.m.setZIndexOffset(sel?9e4:pick?({in:3e4,st:2e4,up:1e4}[h.band]):0)}
- /* labels */
- if(z>=10.2&&z<13.4)add(L.latLng(37.5178,126.972),_('Han River','한강'),'wa',62,16);
- if(z>=12.6){const near=new Set(V.filter(h=>pos.get(h.id).x>-50&&pos.get(h.id).x<sz.x+50).map(h=>h.st[0]&&h.st[0][0])),ss=[...M.st].filter(s=>z>=13.2||s[3].length>1||near.has(s[0])).sort((a,b)=>(near.has(b[0])-near.has(a[0]))||b[3].length-a[3].length);for(const s of ss){const la=ll(s[1],s[2]);if(B.contains(la))add(la,badge(s[3])+esc(stn(s[0])),'stn',tw(stn(s[0]),7.1)+s[3].length*20+6,18,8)}}
- if(z>=10.9&&z<14.2)for(const n in M.gc)add(ll(...M.gc[n]),kv('p',n),'gu',tw(kv('p',n),7.4),16);
- if(z<13.6)for(const[n,a,o]of CT)add(L.latLng(a,o),ko?KO.p[n].replace(/구$/,''):n,'ct',tw(kv('p',n),7.8),18)}
-const badge=s=>`<span class="lb">${[...s].map(c=>`<i style="background:${LC[c]}">${/\d/.test(c)?c:{S:'SB',B:'S-B',G:'GJ',P:'AR',A:'GTX',U:'UI',L:'SL',C:'GC',K:'GG',W:'SH',I:'GP'}[c]||c}</i>`).join('')}</span>`;
-const sq0=(h,p)=>{const s=h.st[0],q=map.latLngToContainerPoint(ll(s[4],s[5]));return Math.hypot(q.x-p.x,q.y-p.y)};
-let walkM=null,extra=[],V0=null,hand=0,auto=0;
-function link(h){extra.forEach(e=>e.remove());extra=[];walkM=null;if(!h)return;const T=dark(),c=T?'#f1f4f8':'#12161d',g=plot(h.id);
- if(g){const rr=[];for(let r=0;r<g.rs.length-1;r++){const a=[];for(let i=g.rs[r];i<g.rs[r+1];i++)a.push(ll(g.xy[2*i],g.xy[2*i+1]));rr.push(a)}extra.push(L.polygon(rr,{color:c,weight:2.5,fillColor:T?'#6e9bff':'#0a5cff',fillOpacity:.18,interactive:false}).addTo(map))}
- const s=h.st[0];if(s){const a=h.ll,b=ll(s[4],s[5]);extra.push(L.polyline([a,b],{color:T?'#14171c':'#fff',weight:7,opacity:.8,interactive:false}).addTo(map),L.polyline([a,b],{color:c,weight:3,dashArray:'1 7',lineCap:'round',interactive:false}).addTo(map));
-  extra.push(walkM=mk(L.latLng((a.lat+b.lat)/2,(a.lng+b.lng)/2),`<span class="walk">${s[3]!=null?_(`about ${s[3]} min walk`,`도보 약 ${s[3]}분`):_('nearest station','가장 가까운 역')}</span>`,'','pins').addTo(map))}}
+  if(pick){box.push(pick.r);tags.push(pick.r);T[h.id]=pick}box.push([p.x-6,p.y-6,p.x+6,p.y+6]);
+  const o=sel?90:pick?({in:30,st:20,up:10}[h.band]):1,a=S.sel&&!sel?.5:1,ds=dotS(h.band,sel?1:0);if(ds)out.push({k:'d'+h.id+(sel?'+':''),x:h.xy[0],y:h.xy[1],s:ds,dx:-13,dy:-13,o,a});
+  const ps=pick&&pillS(h.band,pick.c,pick.t,pick.nm?nm(h):'',pick.w,pick.H,h.star?1:0,sel?1:0);if(ps)out.push({k:['p',h.id,pick.c,pick.t,pick.nm,ko,sel].join(),x:h.xy[0],y:h.xy[1],s:ps,dx:pick.x-PM,dy:pick.y-PM,o:o+1,a})}
+ if(LINK?.walk){const a=at(...LINK.a),b=at(...LINK.b);if(Math.hypot(a.x-b.x,a.y-b.y)>=74){const s=walkS(LINK.walk);if(s)out.push({k:'w'+LINK.walk+S.sel,x:(LINK.a[0]+LINK.b[0])/2,y:(LINK.a[1]+LINK.b[1])/2,s,dx:-s.w/2,dy:-s.h/2,o:80})}}
+ /* names */
+ if(z>=10.2&&z<13.4)add('river',RIV,()=>nameS(_('Han River','한강'),'wa'),62,16);
+ if(z>=12.6){const near=new Set(V.filter(h=>pos.get(h.id).x>-50&&pos.get(h.id).x<W+50).map(h=>h.st[0]&&h.st[0][0])),ss=M.st.filter(s=>(z>=13.2||s[3].length>1||near.has(s[0]))&&inside(at(s[1],s[2]))).sort((a,b)=>(near.has(b[0])-near.has(a[0]))||b[3].length-a[3].length);for(const s of ss)add('s'+s[0]+s[1],[s[1],s[2]],()=>stnS(stn(s[0]),s[3]),tw(stn(s[0]),'650 13px')+bdw(s[3]).reduce((a,b)=>a+b+3,0)+4,18,8)}
+ if(z>=10.9&&z<14.2)for(const n in M.gc)add('g'+n,M.gc[n],()=>nameS(kv('p',n),'gu'),tw(kv('p',n),LBF.gu),16);
+ if(z<13.6)for(const[n,xy]of CT){const t=ko?KO.p[n].replace(/구$/,''):n;add('c'+n,xy,()=>nameS(t,'ct'),tw(t,LBF.ct),18)}
+ TAG=T;map.show(out);return spN}
+const badge=s=>`<span class="lb">${[...s].map(c=>`<i style="background:${LC[c]}">${LBT(c)}</i>`).join('')}</span>`;
+/* which home is under a finger: its dot, or its price tag */
+function near(px,py){let best=null,bd=34;for(const h of shown()){const q=map.at(...h.xy),t=TAG[h.id];let d=Math.hypot(q[0]-px,q[1]-py);if(t){const x=q[0]+t.x,y=q[1]+t.y;if(px>=x-4&&px<=x+t.w+4&&py>=y-5&&py<=y+t.H+5)d=Math.min(d,2)}if(d<bd){bd=d;best=h}}return best}
+/* the picked home: the outline of its land, and the line to its station */
+let V0=null;
+function link(h){LINK=null;if(h){const g=plot(h.id),s=h.st[0],R=[];if(g)for(let r=0;r<g.rs.length-1;r++)R.push([g.rs[r],g.rs[r+1]]);LINK={g,R,a:h.xy,b:s?[s[4],s[5]]:null,walk:s?s[3]!=null?_(`about ${s[3]} min walk`,`도보 약 ${s[3]}분`):_('nearest station','가장 가까운 역'):null}}map.draw()}
+function over(c,at,q){if(!LINK)return;const T=dark(),ink=T?'#f1f4f8':'#12161d';c.setTransform(q,0,0,q,0,0);c.lineJoin='round';c.setLineDash([]);
+ if(LINK.g){const xy=LINK.g.xy;c.beginPath();for(const[a,b]of LINK.R){for(let i=a;i<b;i++){const p=at(xy[2*i],xy[2*i+1]);i===a?c.moveTo(p[0],p[1]):c.lineTo(p[0],p[1])}c.closePath()}c.globalAlpha=.18;c.fillStyle=T?'#6e9bff':'#0a5cff';c.fill('evenodd');c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=2.5;c.stroke()}
+ if(LINK.b){const a=at(...LINK.a),b=at(...LINK.b),ln=(w,s,d,o)=>{c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineCap='round';c.setLineDash(d);c.globalAlpha=o;c.lineWidth=w;c.strokeStyle=s;c.stroke()};ln(7,T?'#14171c':'#fff',[],.8);ln(3,ink,[1,7],1);c.setLineDash([]);c.globalAlpha=1}}
+/* the compass: it shows which way is north, and a press turns the map back */
+let nd_=9;function needle(c){const b=Math.round(c.b*180/Math.PI*2)/2;if(b===nd_)return;const e=$('#north');if(!e)return;const on=b!==0;if(nd_===9||on!==(nd_!==0))e.classList.toggle('on',on);nd_=b;e.firstElementChild.style.transform=`rotate(${b}deg)`}
 const cardh=()=>parseFloat(document.documentElement.style.getPropertyValue('--cardh'))||0;
-const pads=()=>wide()?{paddingTopLeft:[60,60],paddingBottomRight:[60,60]}:{paddingTopLeft:[46,150],paddingBottomRight:[46,cardh()+30]};
-function fly(b,o){auto++;map.once('moveend',()=>{setTimeout(()=>auto=Math.max(0,auto-1),50)});calm()?map.fitBounds(b,{...o,animate:false}):map.flyToBounds(b,{...o,duration:.7})}
-function focus(h){const s=h.st[0],near=s&&s[3]<=30?[h.ll,ll(s[4],s[5])]:[h.ll,h.ll];fly(L.latLngBounds(near).pad(.15),{...pads(),maxZoom:15.4})}
+/* free space around the screen edge: top, left, bottom, right */
+const pads=()=>wide()?[60,60,60,60]:[150,46,cardh()+30,46];
+function focus(h){const s=h.st[0],l=s&&s[3]<=30?[h.xy,[s[4],s[5]]]:[h.xy],p=pads(),[W,H]=map.size(),x=.12*(W-p[1]-p[3]),y=.12*(H-p[0]-p[2]);map.fly(map.fit(l,[p[0]+y,p[1]+x,p[2]+y,p[3]+x],15.4))}
 let area='seoul';
-function view(a,anim=true){area=a;const b=L.latLngBounds(P.filter(h=>a==='seoul'?!h.o:h.o).map(h=>h.ll)),o=wide()?{padding:[50,50]}:{paddingTopLeft:[14,140],paddingBottomRight:[14,90]};anim?fly(b,o):map.fitBounds(b,{...o,animate:false});ctl()}
+function view(a,anim=true){area=a;const n=map.fit(P.filter(h=>a==='seoul'?!h.o:h.o).map(h=>h.xy),wide()?[50,50,50,50]:[140,14,90,14]);anim?map.fly(n):map.jump(n);ctl()}
 function ctl(){$$('.areas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area))}
 
 /* ---------- screens ---------- */
@@ -309,11 +301,11 @@ const play3=on=>{const b=$('#v3p');if(!b||!V3)return;const l=on=>{b.innerHTML=on
 const LATE={},slowNet=()=>{const c=navigator.connection;return!!c&&(c.saveData||/2g|3g/.test(c.effectiveType||''))},late=f=>document.querySelector(`script[type=late][src^="${ROOT+f}"]`);
 function need(...fs){for(const f of fs)if(!LATE[f]&&late(f)){LATE[f]='on';grab(f,0)}}
 function grab(f,n){const s=document.createElement('script');s.src=late(f).getAttribute('src');s.onload=()=>{LATE[f]='ok';if(f==='view3d.js'&&$('#v3')&&!V3)mount3()};s.onerror=()=>{s.remove();if(n<2){setTimeout(()=>grab(f,n+1),n?6000:2000);return}LATE[f]='lost';if(/3d|tow/.test(f)){const e=$('#v3w');if(e)e.textContent=LOST3()}else toast(_('Part of the map didn’t load. The prices and the list still work.','지도 일부를 불러오지 못했어요. 가격과 목록은 볼 수 있어요.'))};document.body.append(s)}
-function wake(){need('map.js');const close=()=>{if(map.getZoom()>=11.6)need('near.js','data/more.js')};map.on('zoomend',close);close();if(!slowNet())setTimeout(()=>{need('near.js','data/more.js');setTimeout(()=>need('view3d.js','towers.js'),2500)},1800)}
+function wake(){awake=true;need('map.js');close_();if(!slowNet())setTimeout(()=>{need('near.js','data/more.js');setTimeout(()=>need('view3d.js','towers.js'),2500)},1800)}
 /* a photo that doesn't load gives way to the drawing of the buildings */
 document.addEventListener('error',e=>{const t=e.target;if(t?.tagName!=='IMG')return;const f=t.closest('[data-lb]');if(f){f.remove();return}const u=t.getAttribute('src'),h=P.find(h=>h.ph.some(p=>IMG(p)===u));if(!h||t.closest('.two')&&t.parentElement.querySelectorAll('img,canvas').length>1){t.remove();return}const c=document.createElement('canvas'),b=t.parentElement;c.dataset.mini=h.id;c.setAttribute('role','img');c.setAttribute('aria-label',_('Map drawing of the buildings at '+h.n,h.kr+' 단지 배치도'));t.replaceWith(c);minis(b)},true);
 /* a few words for someone who has never seen the page */
-const helloT=()=>_(`<b>${P.length} apartment complexes in and around Seoul</b><p>Each tag is what a home there usually sells for now, from registered sales. ₩1억 is ₩100 million.</p><p><i class="key in"></i>Near budget <i class="key st"></i>A stretch <i class="key up"></i>Prime</p><button class="btn p" data-act="hello">Look around</button><span>Then tap a price to open a home.</span>`,`<b>서울과 수도권 아파트 ${P.length}곳</b><p>가격표는 실거래가로 계산한 현재 시세예요.</p><p><i class="key in"></i>예산 근접 <i class="key st"></i>한 단계 위 <i class="key up"></i>상급지</p><button class="btn p" data-act="hello">둘러보기</button><span>가격표를 누르면 단지가 열려요.</span>`);
+const helloT=()=>_(`<b>${P.length} apartment complexes in and around Seoul</b><p>Each tag is what a home there usually sells for now, from registered sales. ₩1억 is ₩100 million.</p><p><i class="key in"></i>Near budget <i class="key st"></i>A stretch <i class="key up"></i>Prime</p><button class="btn p" data-act="hello">Look around</button><span>Then tap a price to open a home. ${wide()?'Hold the right mouse button and drag to turn the map.':'Two fingers zoom and turn the map.'}</span>`,`<b>서울과 수도권 아파트 ${P.length}곳</b><p>가격표는 실거래가로 계산한 현재 시세예요.</p><p><i class="key in"></i>예산 근접 <i class="key st"></i>한 단계 위 <i class="key up"></i>상급지</p><button class="btn p" data-act="hello">둘러보기</button><span>가격표를 누르면 단지가 열려요. ${wide()?'마우스 오른쪽 버튼을 누른 채 끌면 지도가 돌아가요.':'두 손가락으로 확대하고 돌릴 수 있어요.'}</span>`);
 function hello(on){const e=$('#hi');if(!e)return;if(!on){if(!e.hidden){e.hidden=true;e.innerHTML='';store('apt-hi','1');place()}return}if(store('apt-hi')||store('apt-saved')||store('apt-compare')||S.sel||S.cmp||!wide()&&S.tab!=='map')return;
  e.innerHTML=helloT();e.hidden=false}
 
@@ -376,7 +368,7 @@ function chips(){const n=b=>P.filter(h=>h.band===b).length;$('.chips').innerHTML
 /* ---------- the language switch ---------- */
 /* the words in index.html itself */
 function statics(){const R=document.documentElement,set=(s,a,t)=>{const e=$(s);if(e)a?e.setAttribute(a,t):e.textContent=t};R.lang=ko?'ko':'en';document.title=_('Apartment prospects map','아파트 후보 지도')+(window.SOLO?', '+nd(window.SOLO.d,1):'');
- for(const k in BK)set(`.seg [data-tab=${k}]`,'',two(BK[k]));set('#side','aria-label',_('Homes','단지'));set('.seg','aria-label',_('View','화면'));set('.chips','aria-label',_('Show homes by price','가격대별로 보기'));set('#flt','aria-label',_('Clear the filters','필터 초기화'));set('#map','aria-label',_('Map of Seoul and the area around it. The List view shows the same homes.','서울과 수도권 지도. 목록에서 같은 단지를 볼 수 있어요.'));
+ for(const k in BK)set(`.seg [data-tab=${k}]`,'',two(BK[k]));set('#side','aria-label',_('Homes','단지'));set('.seg','aria-label',_('View','화면'));set('.chips','aria-label',_('Show homes by price','가격대별로 보기'));set('#flt','aria-label',_('Clear the filters','필터 초기화'));set('#map canvas','aria-label',_('Map of Seoul and the area around it. The List view shows the same homes. Arrow keys move the map, plus and minus zoom, Shift with left or right turns it, and N points it north.','서울과 수도권 지도. 목록에서 같은 단지를 볼 수 있어요. 방향키로 이동, 더하기와 빼기로 확대와 축소, 시프트와 좌우 방향키로 회전.'));for(const a of['aria-label','title'])set('#north',a,_('Turn the map back to north. Drag it round to turn the map.','북쪽이 위로 오게 맞추기. 돌리면 지도가 회전해요.'));
  $('.lab').firstChild.textContent=_('Tags show ','표시 ');$('#mode').innerHTML=Object.entries(MODE).map(([k,v])=>`<option value="${k}">${two(v[0])}</option>`).join('');$('#mode').value=F.m;set('.areas','aria-label',_('Area','지역'));set('[data-area=seoul]','',_('Seoul','서울'));set('[data-area=wide]','',_('Outer area','수도권'));set('[data-z="1"]','aria-label',_('Zoom in','확대'));set('[data-z="-1"]','aria-label',_('Zoom out','축소'));
  set('#card','aria-label',_('Selected home','선택한 단지'));set('#sheet','aria-label',_('Home details','단지 상세'));set('#cmp','aria-label',_('Compare homes','단지 비교'));set('#lb','aria-label',_('Picture','사진'));
  const l=$('#lang');l.textContent=ko?'English':'한국어';l.lang=ko?'en':'ko';l.setAttribute('aria-label',ko?'Switch to English':'한국어로 보기');
@@ -394,11 +386,11 @@ let depth=0,okPush=null,pend=null;
 function put(k,push){try{if(push&&okPush!==false){const n=history.length;location.hash=k;if(okPush===null)okPush=history.length>n&&cur()===k;if(okPush)depth++}else location.replace('#'+k)}catch{okPush=false}}
 function apply(n){if(LB)lbClose(true);const was=S.sel,wt=S.tab,wc=S.cmp;Object.assign(S,n);if(S.sel||S.cmp||S.tab!==wt)hello(0);if(S.sel!==was){more=false;if(!was)dt='o'}const h=S.sel?byId[S.sel]:null,app=$('#app');app.className='t-'+S.tab+(h&&!wide()&&!S.full&&S.tab==='map'?' on':'');
  $$('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab||(wide()&&b.dataset.tab==='list'&&S.tab==='map')));
- map.getContainer().classList.toggle('sel',!!h);panel();card(h);sheet(h);if(S.cmp||wc)compare();if(S.cmp&&!wc)$('#cmp').focus({preventScroll:true});tray();
+ panel();card(h);sheet(h);if(S.cmp||wc)compare();if(S.cmp&&!wc)$('#cmp').focus({preventScroll:true});tray();
  if(h&&!was&&!$('#sheet').hidden)$('#sheet').focus({preventScroll:true});else if(!h&&was&&(!document.activeElement||document.activeElement===document.body||$('#sheet').contains(document.activeElement)))$(`#panel [data-open="${was}"]`)?.focus({preventScroll:true});
- if(was!==S.sel){if(h&&!was&&!V0){V0=[map.getCenter(),map.getZoom()];hand=0}link(h);
+ if(was!==S.sel){if(h&&!was&&!V0){V0={...map.cam};hand=0}link(h);
   if(h){if(wt===S.tab||S.tab==='map'||wide())focus(h);say(`${nm(h)}, ${won(h.p)}. ${fit(h)}.`)}
-  else{if(V0&&!hand){auto++;map.once('moveend',()=>setTimeout(()=>auto=Math.max(0,auto-1),50));calm()?map.setView(...V0,{animate:false}):map.flyTo(...V0,{duration:.55})}V0=null;say(_('Back to all homes','전체 단지로 돌아왔어요'))}}
+  else{if(V0&&!hand)map.fly(V0,550);V0=null;say(_('Back to all homes','전체 단지로 돌아왔어요'))}}
  place()}
 function go(n,push){n={...S,...n};if(key(n)===key(S)&&n.tab===S.tab)return;apply(n);put(key(S),push)}
 /* close goes to the map or list, back goes one step */
@@ -426,7 +418,7 @@ document.addEventListener('click',e=>{const q=e.target.closest?.('#sc');if(q){co
  if(d.tab){const t=d.tab;if(S.cmp||S.via){apply({...S,cmp:false,via:false,sel:null,full:false});leave(0)}else if(S.sel&&!wide()){apply({...S,sel:null,full:false});leave(0)}else if(S.sel)close();go({tab:t},false);return}
  if(d.band){F.b.has(d.band)?(F.b.size>1&&F.b.delete(d.band)):F.b.add(d.band);chips();$(`[data-band=${d.band}]`).focus({preventScroll:true});if(kind==='list')rows();place();return}
  if(d.where){F.area=d.where;panel();return}if(d.open)return open(d.open);if(d.copy)return void copy(b);
- if(d.area){V0=null;if(S.sel)close();V0=null;return view(d.area)}if(d.z){auto++;map.setZoom(map.getZoom()+(+d.z));setTimeout(()=>auto=Math.max(0,auto-1),400);hand=1;return}
+ if(d.area){V0=null;if(S.sel)close();V0=null;return view(d.area)}if(d.z){hand=1;map.zoomBy(+d.z);return}
  switch(d.act){case'hello':return hello(0);case'lbx':return lbClose();case'lbp':return lbStep(-1);case'lbq':return lbStep(1);case'pics':{dtab('f');const c=$('#sheet'),t=$('#sheet .tabs');c.scrollTop=(t?t.offsetTop:0)-57;return}case'compare':return openCmp();case'three':{dtab('b');const c=$('#sheet'),t=$('#sheet .tabs');c.scrollTop=(t?t.offsetTop:0)-57;return}case'chart':F.v=F.v==='chart'?'list':'chart';b.textContent=chartT();b.setAttribute('aria-pressed',F.v==='chart');return rows();case'clearcmp':K.length=0;keepK();tray();sheet(byId[S.sel]);return;case'dates':ut='d';kind='-';return go({tab:'news'},false);case'close':return close();case'back':return back();case'more':return go({full:true},true);case'prev':return step(-1);case'next':return step(1);case'zoom':return focus(byId[S.sel]);case'map':{const id=S.sel;apply({...S,tab:'map',full:false});put(key(S),false);focus(byId[id]);return}}});
 document.addEventListener('change',e=>{if(e.target.id==='ck'&&e.target.value){K.push(e.target.value);keepK();put(key(S),false);compare();say(_(byId[K[K.length-1]].n+' added',byId[K[K.length-1]].kr+' 추가'))}});
 document.addEventListener('focusout',e=>{if(e.target.id==='nt'){const v=e.target.value.trim(),id=e.target.dataset.id;clearTimeout(nt);if(v!==(SV[id]?.n||''))setS(id,{n:v});noteState()}});
@@ -435,20 +427,28 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;r
 addEventListener('keydown',e=>{const tb=e.target.closest?.('[role=tab]');if(tb&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const l=$$('[role=tab]',tb.parentElement).filter(x=>getComputedStyle(x).display!=='none'),n=l[(l.indexOf(tb)+(e.key==='ArrowRight'?1:-1)+l.length)%l.length];e.preventDefault();const a=['tab','dt','ut'].find(k=>n.dataset[k]),v=n.dataset[a];n.click();$(`[data-${a}=${v}]`)?.focus({preventScroll:true})}
  if(LB&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();lbStep(e.key==='ArrowRight'?1:-1);return}
  if(e.key==='Escape'&&(LB||S.sel||S.cmp)){e.preventDefault();LB?lbClose():back()}});
-map.on('click',e=>{const p=e.containerPoint;let best=null,bd=34;for(const h of shown()){const q=map.latLngToContainerPoint(h.ll),r=pin[h.id].k&&pin[h.id].m.getElement().querySelector('.pill');let d=Math.hypot(q.x-p.x,q.y-p.y);if(r){const x=q.x+parseFloat(r.style.left),y=q.y+parseFloat(r.style.top),w=parseFloat(r.style.width),H=r.classList.contains('nm')?42:27;if(p.x>=x-4&&p.x<=x+w+4&&p.y>=y-5&&p.y<=y+H+5)d=Math.min(d,2)}if(d<bd){bd=d;best=h}}
- if(best){if(best.id===S.sel){if(!wide())go({full:true},true);return}if(S.sel){apply({...S,sel:best.id});put(key(S),false)}else open(best.id)}else if(S.sel)close()});
-let pf=0;map.on('moveend zoomend',()=>{if(!pf)pf=requestAnimationFrame(()=>{pf=0;place()})});map.on('dragstart',()=>{hand=1});map.on('zoomstart',()=>{if(!auto)hand=1});
+/* a tap on the map: a home opens, the same home again opens its details, and an empty spot closes */
+function tapAt(x,y){const best=near(x,y);if(best){if(best.id===S.sel){if(!wide())go({full:true},true);return}if(S.sel){apply({...S,sel:best.id});put(key(S),false)}else open(best.id)}else if(S.sel)close()}
+/* the compass. A press points the map north. Dragging it round, or the arrow keys on it, turns the map */
+{const e=$('#north');let a0=null,b0=0,gone=0;const an=v=>{const r=e.getBoundingClientRect();return Math.atan2(v.clientY-r.top-r.height/2,v.clientX-r.left-r.width/2)};
+ e.addEventListener('pointerdown',v=>{a0=an(v);b0=map.cam.b;gone=0;try{e.setPointerCapture(v.pointerId)}catch{}});e.addEventListener('pointermove',v=>{if(a0===null)return;const d=an(v)-a0;if(!gone&&Math.abs(d)<.12)return;gone=1;map.stop();map.set({b:b0+d})});
+ for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{a0=null;if(gone)place()});e.addEventListener('click',()=>{if(gone){gone=0;return}map.turnTo(0)});
+ e.addEventListener('keydown',v=>{const d={ArrowLeft:-15,ArrowRight:15}[v.key];if(d){v.preventDefault();map.turnTo(map.cam.b+d*Math.PI/180,180)}})}
 /* swipe the card down to close it */
 {const c=$('#card');let y0=null,dy=0,x0=0,dx=0,id;c.addEventListener('pointerdown',e=>{y0=e.clientY;x0=e.clientX;dy=dx=0;id=e.pointerId});addEventListener('pointermove',e=>{if(y0===null||e.pointerId!==id)return;dy=e.clientY-y0;dx=e.clientX-x0;if(dy>6&&dy>Math.abs(dx)){c.style.transition='none';c.style.transform=`translateY(${dy}px)`}});
  const end=()=>{if(y0===null)return;y0=null;c.style.transition='';if(dy>70&&dy>Math.abs(dx)){c.style.transform='';close()}else{c.style.transform='';if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)}};addEventListener('pointerup',()=>{end();setTimeout(()=>{dx=dy=0},80)});addEventListener('pointercancel',()=>{y0=null;c.style.transition='';c.style.transform=''});
  c.addEventListener('click',e=>{if(Math.abs(dy)>12||Math.abs(dx)>12){e.stopPropagation();e.preventDefault();dy=dx=0}},true)}
-/* paints the same squares again. The library's own redraw() leaves the map blank at some zooms */
-const again=()=>{for(const k in tiles._tiles){const e=tiles._tiles[k].el;if(e._j&&!Q.includes(e._j))Q.push(e._j)}if(Q.length&&!busy){busy=1;setTimeout(run,0)}},redraw=()=>{again();link(byId[S.sel]);minis(document);V3?.redraw()};addEventListener('mapnear',()=>{for(const k of['r1','t1','bh','bo'])delete L_[k];again();minis(document);V3?.redraw()});addEventListener('towers',()=>{if($('#v3')&&!V3)mount3()});matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-let rt,ww=wide(),lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const nw=innerWidth!==lw;lw=innerWidth;map.invalidateSize({animate:false});if(ww!==wide()){ww=wide();kind='-';apply({...S,tab:wide()&&S.tab==='map'?'list':S.tab})}else if(nw){card(byId[S.sel]);if(S.sel&&document.activeElement?.id!=='nt')sheet(byId[S.sel]);if(S.cmp)compare();if(kind==='plan'||kind==='news'){const t=$('#panel').scrollTop;kind='-';panel();$('#panel').scrollTop=t}else if(kind==='list'&&F.v==='chart')rows();tray()}place()},150)});
+/* new colours or new layers: the squares are painted again while the old ones stay on the screen */
+const fresh=()=>{SP.clear();TWC.clear();map.dirty();place()},redraw=()=>{fresh();link(byId[S.sel]);minis(document);V3?.redraw()};
+/* where the page paints the map itself, the close-up layers are unpacked one by one between frames, so that the first close look doesn't stop the map */
+const warm=()=>{const l=['g1','w1','wl','r1','t1','s1','p1','ml','m1','bo','bh'];(function next(){if(map.moving())return setTimeout(next,120);const k=l.shift();if(k&&GR.ready()&&!map.helped()){GR.lay(k);setTimeout(next,16)}})()};
+addEventListener('mapnear',()=>{const o=layers();GR.add(o);map.layers(o);minis(document);V3?.redraw();if(!map.helped())warm()});addEventListener('towers',()=>{if($('#v3')&&!V3)mount3()});matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let rt,ww=wide(),lw=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const nw=innerWidth!==lw;lw=innerWidth;map.resize();if(ww!==wide()){ww=wide();kind='-';apply({...S,tab:wide()&&S.tab==='map'?'list':S.tab})}else if(nw){card(byId[S.sel]);if(S.sel&&document.activeElement?.id!=='nt')sheet(byId[S.sel]);if(S.cmp)compare();if(kind==='plan'||kind==='news'){const t=$('#panel').scrollTop;kind='-';panel();$('#panel').scrollTop=t}else if(kind==='list'&&F.v==='chart')rows();tray()}place()},150)});
 /* start */
 statics();
-chips();chips2();ctl();map.setMaxBounds(L.latLngBounds([37.02,126.55],[37.84,127.45]));view('seoul',false);
+chips();chips2();ctl();map.resize();view('seoul',false);
 const first=parse(cur());apply(first);$('#boot')?.remove();hello(1);if(window.requestAnimationFrame)requestAnimationFrame(()=>setTimeout(wake,30));else wake();
-document.fonts?.ready?.then(()=>place());
-window.__t={setLang,ko:()=>ko,LB:()=>LB,lbOpen,lbClose,LS,PH,TY,map,keyNow:()=>key(S),S,F,A,K,SV,FX,P,V3:()=>V3,order,setS,U:()=>U,compare:openCmp,dtab,open,close,back,step,go,place,view,paint,ll,byId,depth:()=>depth,push:()=>okPush}
+/* the signs are drawn with the page's own font, so they are drawn again once it is here */
+{const f=document.fonts;if(f?.load)for(const w of[600,750])f.load(w+' 14px Figtree').then(()=>{SP.clear();TWC.clear();place()},()=>{});f?.ready?.then(()=>{SP.clear();TWC.clear();place()})}
+window.__t={setLang,ko:()=>ko,LB:()=>LB,lbOpen,lbClose,LS,PH,TY,map,pt,near,tap:tapAt,tags:()=>TAG,signs:()=>map.signs,keyNow:()=>key(S),S,F,A,K,SV,FX,P,V3:()=>V3,order,setS,U:()=>U,compare:openCmp,dtab,open,close,back,step,go,place,view,paint,ll,byId,depth:()=>depth,push:()=>okPush}
 })();
