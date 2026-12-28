@@ -3,7 +3,7 @@
 (()=>{const q=new URLSearchParams(location.hash.slice(1)),N=+(q.get('slow')||1),out=document.createElement('pre');out.id='speed';out.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99;margin:0;background:#fff;color:#000;font:13px/1.4 monospace;padding:8px;white-space:pre-wrap;pointer-events:none';
 const R=window.requestAnimationFrame.bind(window);
 /* every frame the map asks for goes through here, so its own work is timed and stretched */
-let rec=null;window.requestAnimationFrame=f=>R(t=>{const a=performance.now();f(t);let w=performance.now()-a;if(N>1){const end=a+w*N;while(performance.now()<end);}if(rec)rec.work.push(w*N)});
+const real=performance.now.bind(performance);let rec=null;window.requestAnimationFrame=f=>R(t=>{const a=real();/* the map's own clock runs N times as fast while it works, as it would on a slower phone */if(N>1)performance.now=()=>a+(real()-a)*N;f(t);const w=real()-a;performance.now=real;if(N>1){const end=a+w*N;while(real()<end);}if(rec)rec.work.push(w*N)});
 addEventListener('load',()=>setTimeout(go,9000));
 async function go(){document.body.append(out);const t=window.__t,m=t.map,cv=document.querySelector('#map canvas'),B=cv.getBoundingClientRect();document.querySelector('[data-act=hello]')?.click();const lines=[`screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, slowed ${N} times`];out.textContent=lines[0]+' measuring';
  const ev=(type,id,x,y)=>cv.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:B.left+x,clientY:B.top+y,bubbles:true,cancelable:true,isPrimary:id===11}));

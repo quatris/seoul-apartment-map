@@ -81,7 +81,7 @@ let hand=0,LINK=null;
 /* the engine is turn.js. Here is what it asks for: how to paint a square of ground, what to draw over it, and what a tap means */
 const TOP=pt(37.84,126.55),LOW=pt(37.02,127.45);
 const map=TurnMap($('#map canvas'),{org:[ox,oy],box:[TOP[0],TOP[1],LOW[0],LOW[1]],min:9,max:17,calm,land:()=>(dark()?TH.d:TH.l).land,paint:paintG,over,
- hand(){hand=1},live(){place();close_()},rest(){place();close_()},hit:(x,y)=>!!near(x,y),tap(x,y){tapAt(x,y)},frame:needle});
+ hand(){hand=1},live(){close_();return place()},rest(){place();close_()},hit:(x,y)=>!!near(x,y),tap(x,y){tapAt(x,y)},frame:needle});
 const close_=()=>{if(map.cam.z>=11.6&&awake)need('near.js','data/more.js')};let awake=false;
 for(const h of P)h.ll=ll(...h.xy);
 const CT=[['Bundang',37.365,127.122],['Suji',37.322,127.088],['Gwanggyo',37.285,127.055],['Pangyo',37.398,127.103],['Pyeongchon',37.392,126.955],['Gwacheon',37.433,127.003],['Misa',37.566,127.197],['Gwangmyeong',37.462,126.868],['Dongtan',37.205,127.075],['Suwon',37.266,127.005],['Seongnam',37.438,127.142],['Goyang',37.656,126.838],['Incheon',37.49,126.735],['Bucheon',37.503,126.775],['Hanam',37.539,127.213],['Guri',37.598,127.139],['Anyang',37.398,126.922],['Namyangju',37.64,127.2]].map(([n,a,o])=>[n,pt(a,o)]);
@@ -93,7 +93,8 @@ const cut=(s,f,w)=>{if(tw(s,f)<=w)return s;const a=[...s];while(a.length>1&&tw(a
 /* ---------- signs: each is drawn once on its own small canvas, then only placed ---------- */
 const SGN={l:{bg:'#fff',ink:'#12161d',in:'#0a5cff',st:'#e07a00',sttx:'#964100',up:'#7b8595',upbg:'rgba(255,255,255,.95)',uptx:'#4c5564',ring:'rgba(16,24,40,.35)',sh:'rgba(16,24,40,.32)',land:'#f4f2ee',lb:'#4b5362',gu:'#6a7383',ct:'#4b5362',wa:'#2d6ea3'},d:{bg:'#14171c',ink:'#f1f4f8',in:'#2a66f0',st:'#e07a10',sttx:'#ffb671',up:'#8a94a4',upbg:'rgba(38,44,53,.96)',uptx:'#c3cad5',ring:'rgba(0,0,0,.7)',sh:'rgba(0,0,0,.6)',land:'#20252d',lb:'#aeb8c6',gu:'#8f9aaa',ct:'#b5bfcc',wa:'#7db4de'}};
 const SP=new Map,SR=Math.min(3,Math.max(2,devicePixelRatio||1));
-function sprite(key,w,h,draw){key=(dark()?'d':'l')+key;let s=SP.get(key);if(s)return s;const c=document.createElement('canvas');c.width=Math.ceil(w*SR);c.height=Math.ceil(h*SR);const g=c.getContext('2d');if(g){g.scale(SR,SR);g.textBaseline='alphabetic';draw(g,dark()?SGN.d:SGN.l)}s={c:g?c:null,w:c.width/SR,h:c.height/SR};SP.set(key,s);return s}
+/* while the map moves, only a few new signs are drawn at a time, and the rest follow a moment later */
+let spT=0,spN=0;function sprite(key,w,h,draw){key=(dark()?'d':'l')+key;let s=SP.get(key);if(s)return s;if(map.moving()){if(spT>3){spN++;return null}}const t0=performance.now();const c=document.createElement('canvas');c.width=Math.ceil(w*SR);c.height=Math.ceil(h*SR);const g=c.getContext('2d');if(g){g.scale(SR,SR);g.textBaseline='alphabetic';draw(g,dark()?SGN.d:SGN.l)}s={c:g?c:null,w:c.width/SR,h:c.height/SR};SP.set(key,s);spT+=performance.now()-t0;return s}
 const rr=(g,x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
 const txt=(g,s,x,y,f,c,al='center',halo)=>{g.font=f+' '+FF;g.textAlign=al;if(halo){g.lineJoin='round';g.strokeStyle=halo;g.lineWidth=3.6;g.globalAlpha=.92;g.strokeText(s,x,y);g.globalAlpha=1}g.fillStyle=c;g.fillText(s,x,y)};
 const dotS=(b,on)=>sprite('dot'+b+on,26,26,(g,C)=>{const R=on?10:b==='up'?5.5:7,c=(r,f)=>{g.beginPath();g.arc(13,13,r,0,7);g.fillStyle=f;g.fill()};c(R+.5,C.ring);c(R,b==='st'&&!on?C.st:C.bg);on?c(7,C.ink):b==='st'?c(3,C.bg):c(R-(b==='up'?1.5:2),C[b])});
@@ -112,11 +113,11 @@ const shown=()=>P.filter(h=>F.b.has(h.band)&&okx(h)||h.id===S.sel);
 const MODE={p:[['Price','가격'],h=>p1(h.p)],g:[['Growth since 2021','2021년 대비 상승률'],h=>h.g!=null?pct(h.g):_('New','신규')],q:[['Last 3 months','최근 3개월'],h=>h.q.q!=null?pct(h.q.q):'–'],t:[['Train to Gangnam','강남까지 전철'],h=>h.tr?h.tr[0][0]+_(' min','분'):'–'],w:[['Walk to station','역까지 도보'],h=>wk(h)!=null?wk(h)+_(' min','분'):'–'],f:[['Tallest building','최고 층수'],h=>h.top?_(h.top+' fl',h.top+'층'):'–']};
 let TAG={}; /* where each home's price tag stands now: side, corner and size */
 function place(){ /* choose which homes get a price tag and which names are shown, without overlaps, and leave every sign upright */
- const z=map.cam.z,[W,H0]=map.size();if(!W)return;const ch=wide()?0:cardh(),box=[[0,H0-(S.sel&&!wide()?78:126)-ch,204,H0],[W-64,H0-180-ch,W,H0]],hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
+ const z=map.cam.z,[W,H0]=map.size();if(!W)return;spT=spN=0;const ch=wide()?0:cardh(),box=[[0,H0-(S.sel&&!wide()?78:126)-ch,204,H0],[W-64,H0-180-ch,W,H0]],hit=a=>box.some(b=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]);
  const at=(x,y)=>{const p=map.at(x,y);return{x:p[0],y:p[1]}},V=shown(),pos=new Map(V.map(h=>[h.id,at(...h.xy)])),rank=h=>(h.id===S.sel?-9:0)+(h.star?-2:0)+({in:0,st:1,up:2}[h.band])+(h.o&&z<11.5?.5:0)-h.q.score/40;
  const out=[],inside=p=>p.x>-.05*W&&p.x<1.05*W&&p.y>-.05*H0&&p.y<1.05*H0;
  /* a name: middle of its picture on the place, or to the right of it when dx is given */
- const add=(k,xy,s,w,hh,dx=0)=>{const p=at(...xy);if(!inside(p))return;const r=dx?[p.x+dx-2,p.y-hh/2,p.x+dx+w,p.y+hh/2]:[p.x-w/2-3,p.y-hh/2,p.x+w/2+3,p.y+hh/2];if(hit(r))return;box.push(r);const q=s();out.push({k:'n'+k,x:xy[0],y:xy[1],s:q,dx:dx||-q.w/2,dy:-q.h/2,o:0})};
+ const add=(k,xy,s,w,hh,dx=0)=>{const p=at(...xy);if(!inside(p))return;const r=dx?[p.x+dx-2,p.y-hh/2,p.x+dx+w,p.y+hh/2]:[p.x-w/2-3,p.y-hh/2,p.x+w/2+3,p.y+hh/2];if(hit(r))return;box.push(r);const q=s();if(q)out.push({k:'n'+k,x:xy[0],y:xy[1],s:q,dx:dx||-q.w/2,dy:-q.h/2,o:0})};
  if(!S.sel)for(const[n,xy,k]of HUB){const t=_(n,k);add('hub'+t,xy,()=>nameS(t,'hub'),tw(t,LBF.hub)+20,18)}
  const named=z>=13.6,dots=V.map(h=>pos.get(h.id)),tags=[],T={};
  for(const h of [...V].sort((a,b)=>rank(a)-rank(b))){const p=pos.get(h.id),was=TAG[h.id],sel=h.id===S.sel;let pick=null;
@@ -125,15 +126,15 @@ function place(){ /* choose which homes get a price tag and which names are show
    for(const[c,x,y]of[...(dn?[['b',p.x-w/2,p.y+g]]:[]),['a',p.x-w/2,p.y-g-H],['b',p.x-w/2,p.y+g],['r',p.x+g-1,p.y-H/2],['l',p.x-g+1-w,p.y-H/2]]){const r=[x-2,y-2,x+w+2,y+H+2];if(!sel&&(hit(r)||r[0]<3||r[2]>W-3||r[3]>H0-4||r[1]<(wide()?4:112)))continue;const over=dots.reduce((n,d)=>n+(d!==p&&d.x>r[0]-3&&d.x<r[2]+3&&d.y>r[1]-3&&d.y<r[3]+3),0);const s=over+(c==='a'?0:c==='b'?.2:.4)-(was&&was.c===c?.5:0);if(s<best){best=s;pick={c,x:x-p.x,y:y-p.y,w,H,r,nm:n_,t}}if(sel)break}
    if(!sel&&best>=(z<11?3:2))pick=null}
   if(pick){box.push(pick.r);tags.push(pick.r);T[h.id]=pick}box.push([p.x-6,p.y-6,p.x+6,p.y+6]);
-  const o=sel?90:pick?({in:30,st:20,up:10}[h.band]):1,a=S.sel&&!sel?.5:1;out.push({k:'d'+h.id+(sel?'+':''),x:h.xy[0],y:h.xy[1],s:dotS(h.band,sel?1:0),dx:-13,dy:-13,o,a});
-  if(pick)out.push({k:['p',h.id,pick.c,pick.t,pick.nm,ko,sel].join(),x:h.xy[0],y:h.xy[1],s:pillS(h.band,pick.c,pick.t,pick.nm?nm(h):'',pick.w,pick.H,h.star?1:0,sel?1:0),dx:pick.x-PM,dy:pick.y-PM,o:o+1,a})}
- if(LINK?.walk){const a=at(...LINK.a),b=at(...LINK.b);if(Math.hypot(a.x-b.x,a.y-b.y)>=74){const s=walkS(LINK.walk);out.push({k:'w'+LINK.walk+S.sel,x:(LINK.a[0]+LINK.b[0])/2,y:(LINK.a[1]+LINK.b[1])/2,s,dx:-s.w/2,dy:-s.h/2,o:80})}}
+  const o=sel?90:pick?({in:30,st:20,up:10}[h.band]):1,a=S.sel&&!sel?.5:1,ds=dotS(h.band,sel?1:0);if(ds)out.push({k:'d'+h.id+(sel?'+':''),x:h.xy[0],y:h.xy[1],s:ds,dx:-13,dy:-13,o,a});
+  const ps=pick&&pillS(h.band,pick.c,pick.t,pick.nm?nm(h):'',pick.w,pick.H,h.star?1:0,sel?1:0);if(ps)out.push({k:['p',h.id,pick.c,pick.t,pick.nm,ko,sel].join(),x:h.xy[0],y:h.xy[1],s:ps,dx:pick.x-PM,dy:pick.y-PM,o:o+1,a})}
+ if(LINK?.walk){const a=at(...LINK.a),b=at(...LINK.b);if(Math.hypot(a.x-b.x,a.y-b.y)>=74){const s=walkS(LINK.walk);if(s)out.push({k:'w'+LINK.walk+S.sel,x:(LINK.a[0]+LINK.b[0])/2,y:(LINK.a[1]+LINK.b[1])/2,s,dx:-s.w/2,dy:-s.h/2,o:80})}}
  /* names */
  if(z>=10.2&&z<13.4)add('river',RIV,()=>nameS(_('Han River','한강'),'wa'),62,16);
  if(z>=12.6){const near=new Set(V.filter(h=>pos.get(h.id).x>-50&&pos.get(h.id).x<W+50).map(h=>h.st[0]&&h.st[0][0])),ss=M.st.filter(s=>(z>=13.2||s[3].length>1||near.has(s[0]))&&inside(at(s[1],s[2]))).sort((a,b)=>(near.has(b[0])-near.has(a[0]))||b[3].length-a[3].length);for(const s of ss)add('s'+s[0]+s[1],[s[1],s[2]],()=>stnS(stn(s[0]),s[3]),tw(stn(s[0]),'650 13px')+bdw(s[3]).reduce((a,b)=>a+b+3,0)+4,18,8)}
  if(z>=10.9&&z<14.2)for(const n in M.gc)add('g'+n,M.gc[n],()=>nameS(kv('p',n),'gu'),tw(kv('p',n),LBF.gu),16);
  if(z<13.6)for(const[n,xy]of CT){const t=ko?KO.p[n].replace(/구$/,''):n;add('c'+n,xy,()=>nameS(t,'ct'),tw(t,LBF.ct),18)}
- TAG=T;map.show(out)}
+ TAG=T;map.show(out);return spN}
 const badge=s=>`<span class="lb">${[...s].map(c=>`<i style="background:${LC[c]}">${LBT(c)}</i>`).join('')}</span>`;
 /* which home is under a finger: its dot, or its price tag */
 function near(px,py){let best=null,bd=34;for(const h of shown()){const q=map.at(...h.xy),t=TAG[h.id];let d=Math.hypot(q[0]-px,q[1]-py);if(t){const x=q[0]+t.x,y=q[1]+t.y;if(px>=x-4&&px<=x+t.w+4&&py>=y-5&&py<=y+t.H+5)d=Math.min(d,2)}if(d<bd){bd=d;best=h}}return best}

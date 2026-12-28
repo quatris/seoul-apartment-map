@@ -63,7 +63,7 @@ window.TurnMap=function(cv,o){
  function kick(){if(!due){due=1;raf(frame)}}
  function frame(t0){due=0;const t=now(),dt=last?Math.min(64,t-last):16;last=t;frameNo++;let more=false;
   if(anim)anim(t);if(glide)glide(t,dt);if(wheel)wheel(dt);
-  const mv=moving();if(mv&&t-seen>220){seen=t;o.live?.()}if(!mv&&!rest){rest=true;o.rest?.()}if(mv)rest=false;
+  const mv=moving();if(mv&&t-seen>220)seen=o.live?.()?t-170:t;if(!mv&&!rest){rest=true;o.rest?.()}if(mv)rest=false;
   if(W&&ctx){const f=ground(t);o.over?.(ctx,at,q,k);more=signs(dt)||f;if(work(mv?5:14))more=true}o.frame?.(c);
   if(M.stats)M.stats(t0,now()-t);if(more||anim||glide||wheel)kick();else last=0}
  function stop(){anim=glide=wheel=goal=null}
