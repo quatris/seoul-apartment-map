@@ -9,7 +9,6 @@ window.FACTS={
 "AbA019":{"ok":"1996-03","b":8,"fl":[9,19],"park":0.85,"heat":"Own boiler in each home","far":296,"mk":"Anam","kb":362,"by":"KB Real Estate"},
 "AmA025":{"ok":"2005-06","b":17,"fl":[13,15],"park":1.25,"heat":"District heating","far":174,"mk":"Jinheung","kb":13439,"by":"KB Real Estate"},
 "AsA203":{"ok":"2020-05","b":35,"fl":[6,23],"park":1.16,"heat":"Own boiler in each home","far":264,"mk":"HDC, Doosan E&C","fee":152407,"kb":37625,"by":"KB Real Estate"},
-"AsA022":{"ok":"2005-06","b":13,"fl":[15,25],"park":1.34,"heat":"District heating","far":290,"mk":"Lotte E&C","kb":13490,"by":"KB Real Estate"},
 "AgA006":{"ok":"2000-12","b":13,"fl":[16,27],"park":1.58,"heat":"One boiler for the complex","far":316,"mk":"Taeyoung","kb":793,"by":"KB Real Estate"},
 "AtA008":{"ok":"2000-12","b":9,"fl":[20,25],"park":1.05,"heat":"Own boiler in each home","far":371,"by":"Richgo"},
 "AtA013":{"ok":"1994-06","b":7,"fl":[18,20],"park":0.94,"heat":"Own boiler in each home","far":299,"mk":"Hyundai E&C","kb":2207,"by":"KB Real Estate"},
@@ -39,7 +38,6 @@ window.FACTS={
 "AlA012":{"ok":"1990-08","b":12,"fl":[12,15],"park":1,"heat":"Own boiler in each home","far":208,"mk":"DL E&C","kb":1322,"by":"KB Real Estate"},
 "AlA003":{"ok":"2004-12","b":28,"fl":[12,15],"park":1.37,"heat":"Own boiler in each home","far":229,"mk":"Samsung C&T","kb":13066,"by":"KB Real Estate"},
 "AlA250":{"ok":"2021-07","b":17,"fl":[2,18],"park":1.27,"heat":"Own boiler in each home","far":243,"mk":"Lotte E&C","fee":174900,"kb":35389,"by":"KB Real Estate"},
-"AdA139":{"ok":"2017-08","b":8,"fl":[null,15],"park":1.24,"heat":"District heating","far":239,"mk":"Hyundai E&C","kb":29383,"by":"KB Real Estate"},
 "AmA037":{"ok":"1988-05","b":5,"fl":[5,16],"park":0.8,"heat":"Own boiler in each home","far":196,"mk":"Hyundai E&C","kb":1345,"by":"KB Real Estate"},
 "AmA028":{"ok":"2006-10","b":12,"fl":[16,26],"park":1.26,"heat":"District heating","far":244,"mk":"Taeyoung","kb":14405,"by":"KB Real Estate"},
 "AuA003":{"ok":"2001-01","b":14,"fl":[13,20],"park":1.28,"heat":"Own boiler in each home","far":315,"mk":"Samsung C&T","kb":2342,"by":"KB Real Estate"},
@@ -88,7 +86,6 @@ window.FACTS={
 "pangyo":{"ok":"2009-11","b":7,"fl":[8,24],"park":1.16,"heat":"District heating","far":173,"mk":"Ultra","kb":21193,"by":"KB Real Estate"},
 "gwacheon":{"ok":"2020-03","b":32,"fl":[6,28],"park":1.77,"heat":"District heating","far":189,"mk":"Daewoo E&C","kb":46375,"by":"KB Real Estate"},
 "pyeongchon":{"ok":"2016-06","b":10,"fl":[26,32],"park":1.3,"heat":"District heating","far":249,"mk":"POSCO E&C","kb":28717,"by":"KB Real Estate"},
-"cheolsan":{"ok":"2009-11","b":17,"fl":[21,34],"park":1.32,"heat":"Own boiler in each home","far":248,"mk":"Samsung C&T, GS E&C","fee":140052,"kb":15930,"by":"KB Real Estate"},
 "misa":{"ok":"2016-04","b":15,"fl":[15,29],"park":1.2,"heat":"District heating","far":209,"mk":"Daewoo E&C","kb":28739,"by":"KB Real Estate"},
 "AeA004":{"ok":"2000-12","b":25,"fl":[15,23],"park":1.35,"heat":"Own boiler in each home","far":324,"mk":"Doosan E&C","by":"KB Real Estate","kb":666},
 "AwA002":{"ok":"2000-10","b":12,"fl":[10,23],"park":1.2,"heat":"Own boiler in each home","far":218,"mk":"Hyundai E&C","by":"KB Real Estate","kb":2489},
@@ -100,5 +97,9 @@ window.FACTS={
 "AtA010":{"ok":"2001-11","b":18,"fl":[20,25],"park":1.56,"heat":"Own boiler in each home","far":249,"mk":"GS E&C","by":"KB Real Estate","kb":2265},
 "ApA003":{"ok":"2001-12","b":20,"fl":[10,20],"park":1.38,"heat":"Own boiler in each home","far":219,"mk":"Byucksan","by":"KB Real Estate","kb":1768},
 "AtA004":{"ok":"2000-03","b":13,"fl":[11,25],"park":1.16,"heat":"Own boiler in each home","far":373,"mk":"HDC","by":"KB Real Estate","kb":2219},
-"ApA001":{"ok":"2000-11","b":21,"fl":[16,25],"park":1.23,"heat":"Own boiler in each home","far":294,"mk":"Hanjin","by":"KB Real Estate","kb":1758}
+"ApA001":{"ok":"2000-11","b":21,"fl":[16,25],"park":1.23,"heat":"Own boiler in each home","far":294,"mk":"Hanjin","by":"KB Real Estate","kb":1758},
+"AmA016":{"ok":"1998-06","b":11,"fl":[6,20],"park":0.83,"heat":"Own boiler in each home","far":233,"mk":"Samsung C&T","by":"KB Real Estate","kb":1383},
+"AdA023":{"ok":"1999-01","b":8,"fl":[19,24],"park":1.24,"heat":"Own boiler in each home","far":376,"mk":"Dong-Ah","by":"KB Real Estate","kb":506},
+"ApA004":{"ok":"2003-12","b":19,"fl":[7,25],"park":1.08,"heat":"Own boiler in each home","far":295,"mk":"Hanshin E&C","by":"KB Real Estate","kb":1759},
+"BGA133":{"ok":"2017-08","b":10,"fl":[27,30],"park":1.12,"heat":"District heating","far":443,"mk":"DL E&C","by":"KB Real Estate","kb":30598}
 };

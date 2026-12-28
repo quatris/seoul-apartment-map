@@ -7,7 +7,7 @@ const wonK=v=>{const w=Math.round(v*1e4),e=Math.floor(w/1e4),m=w%1e4;return(e?e+
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const nice=(d,y)=>{const[a,b,c]=d.split('-');return(c?+c+' ':'')+MON[b-1]+(y?' '+a:'')},niceK=(d,y)=>{const[a,b,c]=d.split('-');return(y?a+'년 ':'')+ +b+'월'+(c?' '+ +c+'일':'')};
 /* the owner's rules for the list: the same pyeong or more, nothing under the 5th floor, taller buildings first, apartment complexes only */
-const RULE={sup:99,m:75,floor:5,tall:20};/* 30 pyeong is 99.17㎡ of supply area, and KB cuts the decimals off, so a type it calls 99 can pass; the inside area is at least 75㎡ */
+const RULE={sup:99,m:75,floor:5,tall:20,edu:60,edu2:45};/* 30 pyeong is 99.17㎡ of supply area, and KB cuts the decimals off, so a type it calls 99 can pass; the inside area is at least 75㎡ */
 const pyeong=s=>Math.round(s/3.3058);
 const byDay=(a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0;
 /* a sale is [date, floor, price, mark]; mark "x" means it was cancelled. Only sales on the 5th floor or higher count, unless a home has none */
@@ -27,32 +27,43 @@ function move(h,p,yp){const tax=r2(p*cost.tax[h.m>85?1:0]/100),ag=r2(fee(p)+fee(
 const rules=r=>{if(!r)return;if(r.loan&&r.loan.length)loan=r.loan;if(r.ltv)ltv=r.ltv;if(r.cost)cost=r.cost};
 function gaps(r,p,Y,yp){const a=[],y1=Object.fromEntries(r.y),y2=Object.fromEntries(Y.y);for(const y in y2)if(y1[y])a.push([y,+(y1[y]-y2[y]).toFixed(2)]);return{y:a,now:+(p-yp).toFixed(2)}}
 const hub=[['Gangnam',0,'강남'],['City Hall',1,'시청'],['Yeouido',2,'여의도']],hubs=h=>h.tr?hub.filter(x=>h.tr[x[1]]).map(([n,i,k])=>[n,h.tr[i][0],k]).sort((a,b)=>a[1]-b[1])[0]:null;
-/* The location test. Two or more strikes make a location weak:
+/* Schools, 0 to 100. 60 parts: the grade of the school area its elementary school sits in (the middle schools around it, by the share of pupils who go on to science, language and other selective high schools), against the whole country. 25: the walk to the elementary school. 15: well-known academies, and how far their street is from the school. What wasn't found counts as 50 */
+const lim=v=>Math.max(0,Math.min(100,v)),edu=s=>{if(!s)return null;const g=Math.round(lim(100-2.4*s.g[0])),w=s.e[3]?Math.round(lim((1200-s.e[3])/9)):50,a=!s.a?50:!s.a[0]?0:Math.round(Math.min(100,s.a[0]*10)*Math.max(0,Math.min(1,(2200-s.a[1])/1600)));return{n:Math.round(.6*g+.25*w+.15*a),g,w,a}};
+/* The list test. Two or more marks and a home goes, unless a new line is planned nearby:
    walk  the nearest open station is 15 minutes or more on foot, or there is none
    far   the nearest of Gangnam, City Hall and Yeouido is 45 minutes or more by train, or there is no train
    slow  growth since 2021 is 10 points or more behind the middle Seoul home on the list
+   edu   the schools score under 60 out of 100. Under 45 it counts twice
    low   the tallest building has fewer than 20 floors. It counts only beside one of the others, so height alone never removes a home */
-const strikes=(h,o,mid)=>{const a=[],n=hubs(h);if(o.walk==null||o.walk>=15)a.push('walk');if(!n||n[1]>=45)a.push('far');if(o.g!=null&&o.g<=mid-10)a.push('slow');if(a.length&&o.f.fl&&o.f.fl[1]<RULE.tall)a.push('low');return a};
-/* best match: close to a station, quick to the big office areas, up more than the rest, and in tall buildings */
-function score(h,o,mid){const n=hubs(h),t=n?n[1]:999,w=o.walk==null?999:o.walk,d=o.g==null?null:o.g-mid,f=o.f.fl?o.f.fl[1]:0;
- return(w<=5?3:w<=8?2:w<=12?1:0)+(t<=25?3:t<=35?2:t<45?1:0)+(d==null?1:d>=8?3:d>=0?2:d>=-10?1:0)+(f>=30?2:f>=RULE.tall?1:0)-(o.weak?3:0)-(o.few||o.old?1:0)}
-function all(H,D,FX,L){const Y=D.yours.p!=null?{p:D.yours.p}:price(D.yours),out={},g1=[],plans=L&&L.plans||{};
- for(const h of H){const r=D.homes[h.id],t=price(r),yr=Object.fromEntries(r.y),f=FX[h.id]||{},o={...t,r,f};o.band=band(o.p);o.cap=cap(o.p);o.mv=move(h,o.p,Y.p);
+/* '이에요' after a consonant, '예요' after a vowel */
+const ye=s=>{const c=s.charCodeAt(s.length-1)-0xAC00;return s+(c>=0&&c<11172&&c%28?'이에요':'예요')};
+/* restaurants that have lasted: the ones a list or the press vouches for within 2 km, nearest first, then a few from the licence records. n counts the vouched ones within 1.5 km */
+const eats=(h,FD)=>{if(!FD)return null;const a=Object.entries(FD.p).map(([k,v])=>[Math.max(50,Math.round(Math.hypot(v[9]-h.xy[0],v[10]-h.xy[1])*.9475/50)*50),k,v[5]!=='L']).sort((p,q)=>p[0]-q[0]),v=a.filter(x=>x[2]),in2=v.filter(x=>x[0]<=2000),show=in2.slice(0,5);if(show.length<4)show.push(...a.filter(x=>!x[2]&&x[0]<=1500).slice(0,4-show.length));return{n:v.filter(x=>x[0]<=1500).length,n2:in2.length,show,far:in2.length?null:v[0]||null}};
+const strikes=(h,o,mid)=>{const a=[],n=hubs(h);if(o.walk==null||o.walk>=15)a.push('walk');if(!n||n[1]>=45)a.push('far');if(o.g!=null&&o.g<=mid-10)a.push('slow');if(o.edu&&o.edu.n<RULE.edu)a.push('edu');if(a.length&&o.f.fl&&o.f.fl[1]<RULE.tall)a.push('low');return a};
+const marks=o=>o.why.length+(o.edu&&o.edu.n<RULE.edu2?1:0);
+/* best match: close to a station, quick to the big office areas, up more than the rest, good schools, and in tall buildings */
+function score(h,o,mid){const n=hubs(h),t=n?n[1]:999,w=o.walk==null?999:o.walk,d=o.g==null?null:o.g-mid,e=o.edu?o.edu.n:null,f=o.f.fl?o.f.fl[1]:0;
+ return(w<=5?3:w<=8?2:w<=12?1:0)+(t<=25?3:t<=35?2:t<45?1:0)+(d==null?1:d>=8?3:d>=0?2:d>=-10?1:0)+(e==null?1:e>=90?3:e>=78?2:e>=RULE.edu?1:0)+(f>=30?2:f>=RULE.tall?1:0)+(o.eat&&o.eat.n>=2?1:0)-(o.weak?3:0)-(o.few||o.old?1:0)}
+function all(H,D,FX,L,SC,FD){const Y=D.yours.p!=null?{p:D.yours.p}:price(D.yours),out={},g1=[],plans=L&&L.plans||{};
+ for(const h of H){const r=D.homes[h.id],t=price(r),yr=Object.fromEntries(r.y),f=FX[h.id]||{},o={...t,r,f,s:SC&&SC[h.id]||null};o.edu=edu(o.s);o.eat=eats(h,FD);if(o.eat&&o.eat.show[0])o.eat.eg=FD.p[o.eat.show[0][1]];o.band=band(o.p);o.cap=cap(o.p);o.mv=move(h,o.p,Y.p);
   o.g=yr[2021]?Math.round((o.p/yr[2021]-1)*100):null;o.g2=yr[2024]?Math.round((o.p/yr[2024]-1)*100):null;o.gap=gaps(r,o.p,D.yours,Y.p);
   o.walk=h.st.length?h.st[0][3]:null;const k=r.kb&&r.kb.length?r.kb[r.kb.length-1]:null;/* [date, estimate, lease deposit, asking average, for sale, for lease, for rent] */
   o.k=k;o.kok=!!k&&(k[1]==null||Math.abs(k[1]/o.p-1)<=.12)&&(k[3]==null||(k[3]/o.p>.85&&k[3]/o.p<1.25));o.plan=plans[h.id]||null;if(!h.o&&o.g!=null)g1.push(o.g);out[h.id]=o}
  const mid=med(g1);
- for(const h of H){const o=out[h.id];o.why=strikes(h,o,mid);o.weak=o.why.length>1;o.score=score(h,o,mid);o.star=o.band==='in'&&h.m>=RULE.m&&o.walk!=null&&o.walk<=7&&o.g!=null&&o.g>=25&&!o.few&&!o.old&&!o.weak;[o.good,o.bad]=points(h,o,mid)}
+ for(const h of H){const o=out[h.id];o.why=strikes(h,o,mid);o.weak=marks(o)>1;o.score=score(h,o,mid);o.star=o.band==='in'&&h.m>=RULE.m&&o.walk!=null&&o.walk<=7&&o.g!=null&&o.g>=25&&!o.few&&!o.old&&!o.weak&&(!o.edu||o.edu.n>=RULE.edu);[o.good,o.bad]=points(h,o,mid)}
  return{of:out,mid,yours:Y}}
 const stK=n=>((g.KO&&g.KO.st&&g.KO.st[n])||n)+'역',comma=v=>v.toLocaleString('en');
 function points(h,o,mid){const G=(h.gx||[]).map((t,i)=>[t,(h.ko&&h.ko.gx||[])[i]||t]),B=(h.bx||[]).map((t,i)=>[t,(h.ko&&h.ko.bx||[])[i]||t]),p=o.p,f=o.f,w=o.walk,st=h.st[0],near=hubs(h),far=hub.map(([n,i,k])=>[n,h.km[i],k]).sort((a,b)=>a[1]-b[1])[0],t=h.y+30,top=f.fl?f.fl[1]:null,by=near&&[`About ${near[1]} minutes to ${near[0]} by train, door to gate.`,`집에서 ${near[2]}역 개찰구까지 전철로 약 ${near[1]}분이에요.`];
  if(o.g!=null&&o.g>=mid+3)G.push([`Prices are up ${o.g}% since 2021, against ${Math.round(mid)}% for the middle Seoul home here.`,`2021년보다 ${o.g}% 올랐어요. 이 목록의 서울 아파트 중간값은 ${Math.round(mid)}%예요.`]);
  if(near&&near[1]<=25)G.push(by);
+ const e=o.edu,sc=o.s,at=sc?(sc.g[2]?['Gyeonggi','경기도']:['Seoul','서울']):null;
+ if(e&&e.n>=80)G.push([`Good schools: its elementary school area is in ${at[0]}’s top ${Math.max(1,Math.round(sc.g[1]))}%${sc.e[2]&&sc.e[2]<=5?`, and the school is ${sc.e[2]===1?'a minute':sc.e[2]+' minutes'} away on foot`:''}.`,`학군이 좋아요. 배정 초등학교 학군이 ${at[1]} 상위 ${Math.max(1,Math.round(sc.g[1]))}%${sc.e[2]&&sc.e[2]<=5?`이고, 학교까지 도보 ${sc.e[2]}분이에요`:'예요'}.`]);
  if(w!=null&&w<=5)G.push([`${w<=2?'Right beside':'A short walk from'} ${st[0]} Station${st[1].length===2?', where two lines meet':st[1].length>2?', where several lines meet':''}.`,`${stK(st[0])}${st[1].length>1?'(환승역)':''} ${w<=2?'바로 앞':'초역세권'}, 도보 약 ${w}분이에요.`]);
  if(top>=30)G.push([`Tall towers, up to ${top} floors.`,`최고 ${top}층의 고층 단지예요.`]);
  if(h.y>=2015)G.push(h.y>=2025?[`Brand new: people started moving in during ${h.y}.`,`${h.y}년에 입주를 시작한 새 아파트예요.`]:[`Fairly new: it was built in ${h.y}.`,`${h.y}년에 준공한 준신축이에요.`]);
  if(f.park>=1.4)G.push([`Plenty of parking, with ${f.park} spaces per home.`,`세대당 주차 ${f.park}대로 넉넉해요.`]);
  if((h.h||0)>=2400&&G.length<3)G.push([`A big complex of ${comma(h.h)} homes, so sales are frequent and prices are easy to compare.`,`${comma(h.h)}세대 대단지라 거래가 잦고 시세를 비교하기 쉬워요.`]);
+ if(o.eat&&o.eat.n>=4)G.push([`${o.eat.n} restaurants open 30 years or more within 1.5 km, the nearest being ${o.eat.eg[1]}.`,`1.5km 안에 30년 넘은 식당이 ${o.eat.n}곳 있어요. 가장 가까운 곳은 ${ye(o.eat.eg[0])}.`]);
  if(h.sun&&h.sun[0]>=SUN[1])G.push(['Winter sun reaches the fifth floor well.','겨울에도 5층까지 햇빛이 잘 들어요.']);
  if(!G.length)G.push(near&&near[1]<=40?by:[`Built in ${h.y}, with ${comma(h.h||0)} homes.`,`${h.y}년 준공, ${comma(h.h||0)}세대 단지예요.`]);
  if(o.only)B.push(['Every recent sale here was below the 5th floor, so the price comes from those.','최근 거래가 모두 5층 미만이라 그 가격을 기준으로 했어요.']);
@@ -62,12 +73,14 @@ function points(h,o,mid){const G=(h.gx||[]).map((t,i)=>[t,(h.ko&&h.ko.gx||[])[i]
  if(f.park&&f.park<1)B.push([`Parking is tight, with ${f.park} spaces per home.`,`세대당 주차 ${f.park}대로 부족해요.`]);
  if(t<=2026)B.push([`Built in ${h.y}, so it’s old, and much of its value rides on rebuilding or remodeling.`,`${h.y}년에 지은 구축이라 재건축이나 리모델링이 가격을 크게 좌우해요.`]);else if(t<=2029)B.push([`It turns 30 in ${t}, before you’d buy it.`,`${t}년이면 준공 30년으로, 사기 전에 30년이 넘어요.`]);else if(t<=2034)B.push([`It turns 30 in ${t}, around when you’d buy or sell it.`,`${t}년이면 준공 30년으로, 사거나 팔 때쯤이에요.`]);
  if(w!=null&&w>=12)B.push([`${st[0]}, the nearest station, is about ${w} minutes on foot.`,`가장 가까운 ${stK(st[0])}까지 도보 약 ${w}분이에요.`]);
+ if(e&&e.n<RULE.edu)B.push(sc.g[1]>50?[`Weak schools: the middle schools around it are in the lowest ${Math.max(1,Math.round(100-sc.g[1]))}% of ${at[0]}.`,`학군이 약해요. 주변 중학교 진학 실적이 ${at[1]} 하위 ${Math.max(1,Math.round(100-sc.g[1]))}%예요.`]:[`Weak schools for the price: ${at[0]}’s top ${Math.round(sc.g[1])}%, which trails most of Seoul.`,`가격에 비해 학군이 약해요. ${at[1]} 상위 ${Math.round(sc.g[1])}%로 서울 대부분 지역보다 낮아요.`]);
+ if(sc&&sc.e[2]>=15)B.push([`The elementary school it feeds into is about ${sc.e[2]} minutes away on foot.`,`배정 초등학교까지 도보 약 ${sc.e[2]}분이에요.`]);
  if(o.g!=null&&o.g<=16)B.push(o.g<=0?['Prices haven’t risen since 2021.','2021년 이후로 오르지 않았어요.']:[`Slow growth: only ${o.g}% since 2021.`,`2021년보다 ${o.g}%만 올라 상승이 더뎌요.`]);
  if(top&&top<RULE.tall)B.push([`Not a tall complex: the highest building has ${top} floors.`,`최고 ${top}층으로 고층 단지는 아니에요.`]);
  if(h.up)B.push([`The walk home climbs about ${h.up} m from the station.`,`역에서 집까지 약 ${h.up}m 오르막이에요.`]);
  if(near&&near[1]>=45)B.push([`Even the nearest big office area, ${near[0]}, is about ${near[1]} minutes away by train.`,`가장 가까운 업무지구인 ${near[2]}까지도 전철로 약 ${near[1]}분 걸려요.`]);
  if(h.sun&&h.sun[0]<SUN[0])B.push(['The fifth floor gets little sun in winter.','겨울에는 5층에 햇빛이 거의 들지 않아요.']);
  if(!B.length)B.push(!h.tr?[`${far[1]} km from the nearest big office area, ${far[0]}.`,`가장 가까운 업무지구인 ${far[2]}까지 직선거리 ${far[1]}km예요.`]:['Nothing stands out against it in these figures.','수치로 보면 뚜렷한 단점은 없어요.']);
- return[G.slice(0,5),B.slice(0,6)]}
+ return[G.slice(0,6),B.slice(0,7)]}
 const SUN=[2.1,3.5];
-g.CALC={rules,move,med,day,won,wonK,pct,nice,niceK,price,band,cap,all,MON,RULE,SUN,pyeong,hubs,strikes}})(typeof window==='undefined'?globalThis:window);
+g.CALC={rules,move,med,day,won,wonK,pct,nice,niceK,price,band,cap,all,MON,RULE,SUN,pyeong,hubs,strikes,edu,eats,ye,marks}})(typeof window==='undefined'?globalThis:window);
