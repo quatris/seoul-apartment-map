@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apartment prospects map</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<meta name="apple-mobile-web-app-title" content="Apartments">
+<meta property="og:title" content="Apartment prospects map">
+<meta property="og:description" content="Apartment complexes in and around Seoul, with real sale prices, on one map.">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://quatris.github.io/seoul-apartment-map/">
+<meta property="og:image" content="https://quatris.github.io/seoul-apartment-map/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Apartment complexes in and around Seoul, with real sale prices, on one map.">
+<link rel="stylesheet" href="app.css?v=0077c694">
+</head>
+<body>
+<div id="app">
+  <aside id="side" aria-label="Homes">
+    <header id="bar">
+      <div id="solo" hidden></div>
+      <div class="hd1">
+        <div class="seg" role="tablist" aria-label="View">
+          <button role="tab" data-tab="map" id="t-map">Map</button><button role="tab" data-tab="list" id="t-list">List</button><button role="tab" data-tab="plan" id="t-plan">Plan</button><button role="tab" data-tab="news" id="t-news">Updates</button>
+        </div>
+        <button id="lang" lang="ko">한국어</button>
+      </div>
+      <div class="chips" role="group" aria-label="Show homes by price"></div>
+      <button id="flt" aria-label="Clear the filters" hidden></button>
+    </header>
+    <div id="panel" tabindex="-1"></div>
+  </aside>
+  <main id="stage">
+    <div id="map"><canvas tabindex="0" role="application" aria-label="Map of Seoul and the area around it. The List view shows the same homes."></canvas></div>
+    <div id="att">© OpenStreetMap contributors, Overture Maps</div>
+    <div id="ctl">
+      <div class="lft">
+        <label class="lab">Tags show <select id="mode"></select></label>
+        <div class="areas" role="group" aria-label="Area"><button data-area="seoul">Seoul</button><button data-area="wide">Outer area</button></div>
+      </div>
+      <div class="rgt"><button id="north" aria-label="Point north"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="n" d="M20 5l6 15H14z"/><path class="s" d="M20 35l-6-15h12z"/></svg></button><div class="zoom"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button></div></div>
+    </div>
+    <div id="hi" role="note" hidden></div>
+  </main>
+  <section id="card" aria-label="Selected home" hidden></section>
+  <section id="sheet" aria-label="Home details" tabindex="-1" hidden></section>
+  <section id="cmp" aria-label="Compare homes" tabindex="-1" hidden></section>
+  <div id="tray" hidden></div>
+  <section id="lb" aria-label="Picture" tabindex="-1" hidden></section>
+  <div id="toast" aria-hidden="true" hidden></div>
+  <div id="boot"><b>Loading the map</b><span>If it stays like this, reload the page.</span></div>
+</div>
+<div id="say" role="status" aria-live="polite"></div>
+<script>window.ROOT="../"</script>
+<script src="speed.js?v=47612f73"></script>
+<script src="turn.js?v=a3403a95"></script>
+<script src="../base.js?v=df95c5de"></script>
+<script src="../calc.js?v=f7f9ff74"></script>
+<script src="../data/homes.js?v=d7fe6787"></script>
+<script src="../data/ko.js?v=c0e26d0a"></script>
+<script src="../data/facts.js?v=99f14725"></script>
+<script src="../data/types.js?v=bb268c20"></script>
+<script src="../data/prices.js?v=c5f1d912"></script>
+<script src="../data/list.js?v=706611d5"></script>
+<script src="../data/news.js?v=f68b5c04"></script>
+<script src="../data/photos.js?v=92fbe44a"></script>
+<script src="app.js?v=86c6ff9c"></script>
+<script type="late" src="../map.js?v=bb01fa8a"></script>
+<script type="late" src="../view3d.js?v=e47b93c4"></script>
+<script type="late" src="../towers.js?v=12544f97"></script>
+<script type="late" src="../near.js?v=a6c97e12"></script>
+<script type="late" src="../data/more.js?v=8a447666"></script>
+</body>
+</html>
