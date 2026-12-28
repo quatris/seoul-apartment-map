@@ -20,11 +20,38 @@ function price(r){const s0=r.s.filter(x=>x[3]!=='x').sort(byDay);if(!s0.length)r
  if(r.fix)p=r.fix.p;return{p,lo,hi,n:five.length,odd:r.fix?new Set():odd,low:r.fix?new Set():low,only,last:s0[0],few:few||!!r.fix,old,q:r.fix?null:q}}
 const band=p=>p<=16?'in':p<=19?'st':'up',cap=p=>Math.min(loan.find(x=>p<=x[0])[1],Math.round(p*ltv*100)/100);
 /* [up to this price, most a bank can lend] */
-let loan=[[15,6],[25,4],[1e9,2]],ltv=.4,cost={tax:[3.3,3.5],fee:[[9,.4],[12,.5],[15,.6],[1e9,.7]]};
-const r2=v=>Math.round(v*100)/100,fee=p=>p*cost.fee.find(x=>p<x[0])[1]/100;
-/* what a move takes: the price, less what the old home sells for, plus the purchase tax and the most both agents can ask */
-function move(h,p,yp){const tax=r2(p*cost.tax[h.m>85?1:0]/100),ag=r2(fee(p)+fee(yp)),need=r2(p-yp+tax+ag),c=cap(p);return{tax,rate:cost.tax[h.m>85?1:0],ag,need,cap:c,cash:r2(Math.max(0,need-c))}}
-const rules=r=>{if(!r)return;if(r.loan&&r.loan.length)loan=r.loan;if(r.ltv)ltv=r.ltv;if(r.cost)cost=r.cost};
+let loan=[[15,6],[25,4],[1e9,2]],ltv=.4,T=null;
+const r2=v=>Math.round(v*100)/100,rules=r=>{if(!r)return;if(r.loan&&r.loan.length)loan=r.loan;if(r.ltv)ltv=r.ltv},taxes=t=>{if(t)T=t;return T};
+/* Taxes and fees. Every rate comes from data/tax.js. Prices go in as 억, amounts come out as won, and taxes drop what's under 10 won, as the tax office does.
+   Tables read [up to this price in 억, value]; those for agents and the bond read [below this price, value] */
+const U=1e8,ten=v=>Math.floor(v/10+1e-4)*10,upto=(l,v)=>l.find(x=>v<=x[0]),below=(l,v)=>l.find(x=>v<x[0]),manw=v=>Math.round(v/1e4+1e-6)*1e4;
+const steps=(l,v)=>{let s=0,a=0;for(const[t,r]of l){if(v<=a)break;s+=(Math.min(v,t*U)-a)*r/100;a=t*U}return s};
+const agent=(p,pc)=>ten(Math.round(p*U)*(pc??below(T.agent.fee,p)[1])/100*(1+T.agent.vat/100));
+/* the first purchase tax, in percent: 1 up to 6억, a slope to 3 at 9억, then 3 */
+const first=p=>{const[a,x]=T.buy.low,[b,y]=T.buy.high;return p<=a?x:p>b?y:Math.round((x+(p-a)*(y-x)/(b-a))*100)/100};
+/* o: p price, m ㎡ inside, seoul, two (a second home that isn't being swapped), loan */
+function buy(o){const P=Math.round(o.p*U),B=T.buy,big=o.m>B.big,r=o.two?B.two[0]:first(o.p),e=o.two?B.two[1]:+(r*B.edu).toFixed(4),u=!big?0:o.two?B.two[2]:B.rural,S=T.paper.scriv,i=S.findIndex(x=>o.p<=x[0]),q=S[i<0?S.length-1:i],from=i>0?S[i-1][0]*U:0;
+ const br=below(T.bond[o.seoul?'seoul':'other'],o.p*T.pub.share)[1],bond=manw(P*T.pub.share*br/100),L=o.loan>0?Math.round(o.loan*U):0,lb=L?manw(L*T.bond.reg*T.bond.loan/100):0;
+ const x={tax:ten(P*r/100),edu:ten(P*e/100),rural:ten(P*u/100),stamp:upto(T.stamp.deed,o.p)[1]*1e4,bond:ten(bond*T.bond.cut/100),file:T.paper.file*1e4,scriv:ten((q[1]*1e4+(P-from)*q[2]/1e4+T.paper.extra*1e4)*(1+T.agent.vat/100)),agent:agent(o.p),lstamp:L?upto(T.stamp.loan,o.loan)[1]*1e4*T.stamp.share:0,lbond:ten(lb*T.bond.cut/100)};
+ const taxs=x.tax+x.edu+x.rural;return{x,r,e,u,rate:+(r+e+u).toFixed(2),fee:below(T.agent.fee,o.p)[1],br,bondAt:bond,lbAt:lb,tax:taxs,total:Object.values(x).reduce((a,b)=>a+b,0)}}
+/* o: p price, paid, costs (all 억), held and lived in full years, year of the sale, n owners, late (still two homes after the deadline), reg (bought while the area was already regulated), left (a loan to pay off) */
+function sell(o){const S=T.sell,P=Math.round(o.p*U),ag=agent(o.p,o.pc),off=o.left>0?T.paper.off*1e4:0,held=o.held??null,lived=o.lived??0,yr=o.year||9999,n=o.n||1,one=!o.late&&(held==null||held>=S.hold)&&(!o.reg||lived>=S.live),base={agent:ag,off,one,fee:below(T.agent.fee,o.p)[1]};
+ if(one&&o.p<=S.free)return{...base,free:true,tax:0,local:0,due:0,total:ag+off};
+ if(o.paid==null||held==null)return{...base,miss:true,tax:0,local:0,due:0,total:ag+off};
+ const gain=Math.max(0,P-Math.round(o.paid*U)-Math.round((o.costs||0)*U)-ag),part=one?(P-S.free*U)/P:1,g=gain*part,y=l=>l.find(x=>yr<=x[0]),live=lived>=2?lived:0;
+ let dr=0,cap=0;if(held>=3){if(one&&live){const k=y(S.stay);dr=Math.min(10,held)*k[1]+Math.min(10,live)*k[2];cap=k[3]}else if(!o.late){const k=y(S.plain),a=Math.min(15,held)*k[1],b=Math.min(15,live)*k[2];dr=Math.max(a,b);cap=y(S.stay)[3]}}
+ const ded=Math.min(g*dr/100,cap?cap*U:1/0),long=one&&lived>=S.long.live&&o.p<=S.long.top&&yr>=S.long.from,basic=(long?S.long.won:S.basic)*1e4,each=Math.max(0,(g-ded)/n-basic),add=o.late?y(S.add)[1]:0,sh=held<2?S.short.find(x=>held<x[0])[1]:0;
+ const t=Math.max(steps(S.steps,each)+each*add/100,each*sh/100),tax=ten(t)*n,local=ten(ten(t)*S.local/100)*n;
+ return{...base,gain,part,g,dr,ded,basic,long,each,add,sh,n,tax,local,due:tax+local,total:ag+off+tax+local}}
+/* what owning costs each year. small.use is 1 while the lower rates for one home up to 9억 are in force */
+function yearly(o){const Y=T.year,W=T.pub.share*o.p,v=W*U,sh=upto(Y.share,W)[1]/100,b=v*sh,home=ten(steps(Y.small.use&&W<=Y.small.top?Y.small.steps:Y.steps,b)),city=ten(b*Y.city/100),edu=ten(home*Y.edu/100),G=Y.big,over=(x,f)=>{const q=Math.max(0,x-f)*U*G.share/100;return Math.max(0,steps(G.steps,q)-q*sh*Y.steps[Y.steps.length-1][1]/100)},a=over(W,G.free),z=o.n===2?2*over(W/2,G.each):a,nat=ten(Math.min(a,z)),rural=ten(nat*G.rural/100);return{pub:W,home,city,edu,nat,rural,total:home+city+edu+nat+rural}}
+/* a home loan: what it costs a month, in equal payments, and the yearly income a bank would want to see for it. The income test uses a higher rate than the real one */
+const pay=(v,rate,yrs)=>{const i=rate/1200,n=yrs*12;return i?v*i/(1-Math.pow(1+i,-n)):v/n};
+function owe(loan,rate){const L=T.borrow,v=Math.round(loan*U),q=rate??L.rate,m=pay(v,q,L.years);return{rate:q,years:L.years,month:ten(m),interest:Math.max(0,m*L.years*12-v),income:pay(v,q+L.stress,L.years)*12/(L.dsr/100),income5:pay(v,q+L.reset,L.years)*12/(L.dsr/100)}}
+/* how far the yearly average fell after its high of 2021 or 2022, in percent, to the low by 2024. null when there are no sales to go by */
+function dip(y){const o=Object.fromEntries(y);if(!o[2021]&&!o[2022]||!o[2023])return null;const at=(o[2022]||0)>(o[2021]||0)?2022:2021;let lo=at,k=at+1;for(;k<=2024;k++)if(o[k]&&o[k]<o[lo])lo=k;return{at,lo,v:Math.round((o[lo]/o[at]-1)*1000)/10}}
+/* what a move takes: the price, less what the old home sells for, plus every tax and fee on both. The old home is sold first, or in time, and nothing is borrowed */
+function move(h,p,yp){const b=buy({p,m:h.m,seoul:!h.o}),s=sell({p:yp}),need=r2(p-yp+(b.total+s.total)/U),c=cap(p);return{b,s,rate:b.rate,need,cap:c,cash:r2(Math.max(0,need-c))}}
 function gaps(r,p,Y,yp){const a=[],y1=Object.fromEntries(r.y),y2=Object.fromEntries(Y.y);for(const y in y2)if(y1[y])a.push([y,+(y1[y]-y2[y]).toFixed(2)]);return{y:a,now:+(p-yp).toFixed(2)}}
 const hub=[['Gangnam',0,'강남'],['City Hall',1,'시청'],['Yeouido',2,'여의도']],hubs=h=>h.tr?hub.filter(x=>h.tr[x[1]]).map(([n,i,k])=>[n,h.tr[i][0],k]).sort((a,b)=>a[1]-b[1])[0]:null;
 /* Schools, 0 to 100. 60 parts: the grade of the school area its elementary school sits in (the middle schools around it, by the share of pupils who go on to science, language and other selective high schools), against the whole country. 25: the walk to the elementary school. 15: well-known academies, and how far their street is from the school. What wasn't found counts as 50 */
@@ -83,4 +110,4 @@ function points(h,o,mid){const G=(h.gx||[]).map((t,i)=>[t,(h.ko&&h.ko.gx||[])[i]
  if(!B.length)B.push(!h.tr?[`${far[1]} km from the nearest big office area, ${far[0]}.`,`가장 가까운 업무지구인 ${far[2]}까지 직선거리 ${far[1]}km예요.`]:['Nothing stands out against it in these figures.','수치로 보면 뚜렷한 단점은 없어요.']);
  return[G.slice(0,6),B.slice(0,7)]}
 const SUN=[2.1,3.5];
-g.CALC={rules,move,med,day,won,wonK,pct,nice,niceK,price,band,cap,all,MON,RULE,SUN,pyeong,hubs,strikes,edu,eats,ye,marks}})(typeof window==='undefined'?globalThis:window);
+g.CALC={rules,taxes,move,buy,sell,yearly,owe,dip,first,U,med,day,won,wonK,pct,nice,niceK,price,band,cap,all,MON,RULE,SUN,pyeong,hubs,strikes,edu,eats,ye,marks}})(typeof window==='undefined'?globalThis:window);
