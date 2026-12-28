@@ -26,6 +26,14 @@ window.TurnMap=function(cv,o){
  function finish(t){if(t.cv)pool.push(t.cv);else t.born=calm()?0:now();t.cv=t.next;t.ver=t.nver;t.next=t.gen=null}
  function drop(t){if(t.next)pool.push(t.next);if(t.cv)pool.push(t.cv);if(pool.length>6)pool.length=6;T.delete(t.k)}
  function dirty(){ver++;kick()}
+ /* helpers: workers that paint squares beside the page. Until one says it is ready, or where none is allowed, the page paints them itself */
+ const HP=[],got=[];
+ const hire=()=>{let w=null;try{w=o.worker?.()}catch{}if(!w)return;const h={w,ok:false,n:0};w.onmessage=e=>{const m=e.data;if('ok'in m){if(m.ok){h.ok=true;HP.push(h);if(late_)w.postMessage({add:late_});kick()}else w.terminate();return}h.n--;const t=T.get(m.id);if(!t){m.b?.close();return}t.away=0;if(m.b)got.push([t,m]);else{fire(h);return}kick()};w.onerror=()=>fire(h)};
+ function fire(h){const i=HP.indexOf(h);if(i>=0)HP.splice(i,1);h.w.terminate();for(const t of T.values())t.away=0;kick()}
+ let late_=null;M.layers=l=>{late_=l;for(const h of HP)h.w.postMessage({add:l});dirty()};M.helped=()=>HP.length;
+ function ask(){for(const t of order){if(t.away||t.cv&&t.ver===ver)continue;const h=HP.reduce((a,b)=>b.n<a.n?b:a);if(h.n>=3)return;const s=256*2**(17-t.z),kk=TPX/s;t.away=1;h.n++;h.w.postMessage({jobs:[{id:t.k,ver,z:t.z,x0:t.x*s-o.org[0]-PAD/kk,y0:t.y*s-o.org[1]-PAD/kk,k:kk,n:TPX+2*PAD,res:TPX/256,dark:!!o.dark?.()}]})}}
+ /* puts painted squares on their own canvases: one a frame while the map moves */
+ function take(){for(let i=moving()?1:4;i&&got.length;i--){const[t,m]=got.shift();if(T.get(t.k)!==t){m.b.close();i++;continue}const e=pool.pop()||document.createElement('canvas'),n=TPX+2*PAD;if(e.width!==n){e.width=n;e.height=n}e.getContext('2d',{alpha:false}).drawImage(m.b,0,0);m.b.close();if(t.next){pool.push(t.next);t.gen=null}t.next=e;t.nver=m.ver;finish(t)}return got.length>0}
  /* which squares the screen needs now, nearest to the middle first */
  function want(z,grow){const s=256*2**(17-z),half=s*k/2*(Math.abs(cos)+Math.abs(sin))+(grow||0),L=[],cs=[world(0,0),world(W,0),world(0,H),world(W,H)],lo=i=>Math.floor((Math.min(...cs.map(p=>p[i]))-(grow||0)/k+o.org[i])/s),hi=i=>Math.floor((Math.max(...cs.map(p=>p[i]))+(grow||0)/k+o.org[i])/s);
   for(let x=lo(0),x1=hi(0);x<=x1;x++)for(let y=lo(1),y1=hi(1);y<=y1;y++){const[a,b]=at((x+.5)*s-o.org[0],(y+.5)*s-o.org[1]);if(a+half<0||b+half<0||a-half>W||b-half>H)continue;const kk=key(z,x,y);let t=T.get(kk);if(!t)T.set(kk,t={k:kk,z,x,y,cv:null,ver:-1,next:null,gen:null,born:0,used:0});t.used=frameNo;t.d=Math.hypot(a-W/2,b-H/2);L.push(t)}
@@ -64,7 +72,7 @@ window.TurnMap=function(cv,o){
  function frame(t0){due=0;const t=now(),dt=last?Math.min(64,t-last):16;last=t;frameNo++;let more=false;
   if(anim)anim(t);if(glide)glide(t,dt);if(wheel)wheel(dt);
   const mv=moving();if(mv&&t-seen>220)seen=o.live?.()?t-170:t;if(!mv&&!rest){rest=true;o.rest?.()}if(mv)rest=false;
-  if(W&&ctx){const f=ground(t);o.over?.(ctx,at,q,k);more=signs(dt)||f;if(work(mv?5:14))more=true}o.frame?.(c);
+  if(W&&ctx){const f=ground(t);o.over?.(ctx,at,q,k);more=signs(dt)||f;if(HP.length){if(take())more=true;ask()}else if(work(mv?5:14))more=true}o.frame?.(c);
   if(M.stats)M.stats(t0,now()-t);if(more||anim||glide||wheel)kick();else last=0}
  function stop(){anim=glide=wheel=goal=null}
  const ended=()=>{kick()};
@@ -128,4 +136,4 @@ window.TurnMap=function(cv,o){
  on('gesturechange',e=>{e.preventDefault();if(!gs||P.size)return;if(!gs.t&&Math.abs(e.rotation)>6){gs.t=true;gs.r=e.rotation}o.hand?.();pin(gs.w,gs.x,gs.y,gs.z+Math.log2(e.scale||1),gs.t?gs.b+(e.rotation-gs.r)*D2R:gs.b);rest=false},{passive:false});on('gestureend',e=>{e.preventDefault();gs=null;throwIt(null);kick()},{passive:false});
  /* keys: arrows move, plus and minus zoom, Shift with an arrow turns, N points north again */
  on('keydown',e=>{if(e.altKey||e.metaKey||e.ctrlKey)return;const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(a){e.preventDefault();o.hand?.();if(e.shiftKey&&a[0])M.turnTo(c.b-a[0]*15*D2R,180);else{const w=world(W/2+a[0]*110,H/2+a[1]*110);M.fly({x:w[0],y:w[1]},220)}}else if(e.key==='+'||e.key==='='){o.hand?.();M.zoomBy(1)}else if(e.key==='-'||e.key==='_'){o.hand?.();M.zoomBy(-1)}else if(/^n$/i.test(e.key))M.turnTo(0)});
- set({});M.resize();return M}})();
+ set({});M.resize();hire();if((navigator.hardwareConcurrency||2)>=6)hire();return M}})();
